@@ -69,7 +69,7 @@ The app listens on `127.0.0.1:8080`; put an HTTPS reverse proxy in front of it. 
 
 Back up both the `db` and `evidence` volumes, together.
 
-Before going live, in Administration: replace the placeholder alert recipients (`@example.invalid`) and guard code names (`Rover 1` to `Rover 8`), set each guard account's agency, confirm categories and locations, and create named accounts. Then set `MAIL_ENABLED=true`.
+Before going live, in Administration: replace the placeholder alert recipients (`@example.invalid`), set each guard account's agency, confirm categories and locations, and create named accounts. Then set `MAIL_ENABLED=true`.
 
 ## How it works
 

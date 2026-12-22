@@ -85,7 +85,7 @@ class IncidentWorkflowTest extends ApiTestBase {
         send("comcen1", approve, Map.of("severity", "LOW", "subcategory", "Shoplifting", "zoneId", 6,
                 "latitude", 14.417, "longitude", 121.0407, "pinApproximate", true))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.guardCode").value("Rover 1"))
+                .andExpect(jsonPath("$.guardCode").value("OIC"))
                 .andExpect(jsonPath("$.employer", not("Typed Agency")))
                 .andExpect(jsonPath("$.subcategory").value("Shoplifting"))
                 .andExpect(jsonPath("$.zoneId").value(6))
@@ -99,9 +99,9 @@ class IncidentWorkflowTest extends ApiTestBase {
         String icn = submit("guard1");
         as("ssd1", put("/api/reference/guard-codes/1").with(csrf()).contentType("application/json")
                 .content("{\"name\":\"Falcon\",\"active\":true}")).andExpect(status().isOk());
-        as("comcen1", get("/api/incidents/" + icn)).andExpect(jsonPath("$.guardCode").value("Rover 1"));
+        as("comcen1", get("/api/incidents/" + icn)).andExpect(jsonPath("$.guardCode").value("OIC"));
         as("ssd1", put("/api/reference/guard-codes/1").with(csrf()).contentType("application/json")
-                .content("{\"name\":\"Rover 1\",\"active\":true}")).andExpect(status().isOk());
+                .content("{\"name\":\"OIC\",\"active\":true}")).andExpect(status().isOk());
     }
 
     @Test

@@ -60,6 +60,7 @@ import org.springframework.transaction.annotation.Transactional;
 class DemoSeeder implements ApplicationRunner {
 
     static final String PASSWORD = "FilinvestDemo1";
+    private static final String[] GUARD_CODES = {"Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hawk"};
     private static final String AGENCY = "Mahugani Security Agency";
 
     private final UserRepository users;
@@ -136,7 +137,7 @@ class DemoSeeder implements ApplicationRunner {
         i.setCategory(category);
         i.setSubcategory(row.subcategory());
         i.setSeverity(row.severity());
-        i.setGuardCode("Rover " + (Math.floorMod(row.guard().hashCode(), 8) + 1));
+        i.setGuardCode(GUARD_CODES[Math.floorMod(row.guard().hashCode(), GUARD_CODES.length)]);
         i.setZone(zone);
         i.setDutyGuardName(row.guard());
         i.setEmployer(AGENCY);

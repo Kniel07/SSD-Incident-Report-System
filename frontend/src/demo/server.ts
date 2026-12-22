@@ -22,7 +22,8 @@ interface State {
   incidents: Stored[]; log: { id: number; at: string; username: string; action: string; target: string | null; ip: string | null }[]
 }
 
-const STORE = 'ssd-demo-state-2'
+const STORE = 'ssd-demo-state-3'
+const GUARD_CODES = ['OIC', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hawk', 'Lima', 'Juliet', 'Kilo', 'Central 1', 'Central 2', 'Whisky', 'Battle Truck']
 const AGENCY = 'Mahugani Security Agency'
 const LIMIT = 1024 ** 3
 const TIERS: Record<Severity, number> = { LOW: 1, MEDIUM: 2, HIGH: 4, CRITICAL: 5 }
@@ -62,7 +63,7 @@ function seed(): State {
       category(6, 'Property Damage', 'fa-hammer', '#64748B', ['Estate infrastructure', 'Vandalism']),
       category(7, 'Disturbance / Altercation', 'fa-users-slash', '#9333EA', ['Verbal altercation', 'Physical altercation']),
     ],
-    guardCodes: Array.from({ length: 8 }, (_, i) => ({ id: i + 1, name: `Rover ${i + 1}`, active: true })),
+    guardCodes: GUARD_CODES.map((name, i) => ({ id: i + 1, name, active: true })),
     zones: [
       zone(1, 'Northgate Cyberzone', 14.4248, 121.039), zone(2, 'Civic Drive / Westgate', 14.4222, 121.035), zone(3, 'Spectrum Midway', 14.4176, 121.0367),
       zone(4, 'Palm Promenade', 14.4162, 121.0331), zone(5, 'Corporate Woods', 14.4108, 121.0385), zone(6, 'Festival Mall Perimeter', 14.417, 121.0407),
@@ -86,7 +87,7 @@ function seed(): State {
     const zoneId = s.zones.find((z) => z.name === r[4])!.id
     const i: Stored = {
       icn: `ICN-${year}-${String(counters.get(year)).padStart(4, '0')}`, recordStatus, status, channel: hotline ? 'COMCEN_HOTLINE' : 'FIELD_PATROL',
-      categoryId: s.categories.find((c) => c.name === r[2])!.id, subcategory: r[3], severity, zoneId, guardCode: `Rover ${([...r[14]].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 8) + 1}`, locationText: r[7], dutyGuardName: r[14],
+      categoryId: s.categories.find((c) => c.name === r[2])!.id, subcategory: r[3], severity, zoneId, guardCode: GUARD_CODES[1 + ([...r[14]].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 8)], locationText: r[7], dutyGuardName: r[14],
       employer: AGENCY, callerName: hotline ? 'Estate Facilities caller' : null, callerDepartment: hotline ? 'Facilities' : null,
       occurredAt: iso(occurred), occurredApproximate: false, submittedAt, updatedAt: submittedAt, submittedBy: hotline ? comcen.id : guard.id,
       latitude: +r[5], longitude: +r[6], locationConfidence: hotline ? 'APPROXIMATE' : 'EXACT', locationSource: 'MAP_PIN',

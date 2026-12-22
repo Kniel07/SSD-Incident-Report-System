@@ -17,7 +17,7 @@ async function signIn(browser: Browser, username: string, options = {}, password
 }
 
 async function fillReport(page: Page, place: string) {
-  await page.getByLabel('Code name').selectOption({ label: 'Rover 3' })
+  await page.getByLabel('Code name').selectOption({ label: 'Bravo' })
   await page.getByLabel('District').selectOption({ label: 'Festival Mall Perimeter' })
   await page.getByLabel('Category', { exact: false }).first().selectOption({ label: 'Theft / Pilferage' })
   await page.getByLabel('Description').fill('Motorcycle helmet taken from a parked unit.')
@@ -78,7 +78,7 @@ test('a report goes from the guard through verification to closure', async ({ br
 
   await ssd.goto(`/database/${icn}`)
   await expect(ssd.getByRole('heading', { name: /Theft from vehicle/ })).toBeVisible()
-  await expect(ssd.getByText('SG R. Mendoza, Rover 3')).toBeVisible()
+  await expect(ssd.getByText('SG R. Mendoza, Bravo')).toBeVisible()
   await ssd.getByRole('button', { name: 'Update status' }).click()
   const dialog = ssd.getByRole('dialog')
   await dialog.getByLabel('New status').selectOption('RESOLVED')

@@ -19,7 +19,7 @@ test('the whole workflow runs in the browser without any server call', async ({ 
 
   await page.goto('./')
   await enter(page, 'SG R. Mendoza')
-  await page.getByLabel('Code name').selectOption({ label: 'Rover 3' })
+  await page.getByLabel('Code name').selectOption({ label: 'Bravo' })
   await page.getByLabel('District').selectOption({ label: 'Festival Mall Perimeter' })
   await page.getByLabel('Category').first().selectOption({ label: 'Theft / Pilferage' })
   await page.getByLabel('Description').fill('Helmet taken from a parked unit.')
