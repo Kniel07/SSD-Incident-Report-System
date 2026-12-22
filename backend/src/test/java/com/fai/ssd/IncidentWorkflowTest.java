@@ -109,10 +109,10 @@ class IncidentWorkflowTest extends ApiTestBase {
     @Test
     void renamedCodeNamesDoNotRewriteOldReports() throws Exception {
         String icn = submit("guard1");
-        as("ssd1", put("/api/reference/guard-codes/1").with(csrf()).contentType("application/json")
+        as("admin1", put("/api/reference/guard-codes/1").with(csrf()).contentType("application/json")
                 .content("{\"name\":\"Falcon\",\"active\":true}")).andExpect(status().isOk());
         as("comcen1", get("/api/incidents/" + icn)).andExpect(jsonPath("$.guardCode").value("OIC"));
-        as("ssd1", put("/api/reference/guard-codes/1").with(csrf()).contentType("application/json")
+        as("admin1", put("/api/reference/guard-codes/1").with(csrf()).contentType("application/json")
                 .content("{\"name\":\"OIC\",\"active\":true}")).andExpect(status().isOk());
     }
 

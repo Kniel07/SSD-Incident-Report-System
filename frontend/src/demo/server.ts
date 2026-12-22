@@ -469,7 +469,7 @@ async function route(method: string, path: string, q: URLSearchParams, b: Body, 
 
   if (area === 'reference') {
     if (!id) return { categories: state.categories, zones: state.zones, guardCodes: state.guardCodes, escalation: Object.fromEntries(LEVELS.map((s) => [s, state.groups.slice(0, TIERS[s]).map((g) => g.name)])), maxSubmissionBytes: LIMIT, mapEnabled: true, baseUrl: 'http://localhost' }
-    needs('SSD', 'ADMIN')
+    needs('ADMIN')
     if (id === 'notification-groups' && !action) return state.groups
     log(u, id === 'categories' ? 'CATEGORY_CHANGED' : id === 'zones' ? 'LOCATION_CHANGED' : id === 'guard-codes' ? 'GUARD_CODE_CHANGED' : 'RECIPIENTS_CHANGED', text(b.name) || action)
     if (id === 'notification-groups') return Object.assign(state.groups.find((g) => g.code === action)!, { emails: text(b.emails) })

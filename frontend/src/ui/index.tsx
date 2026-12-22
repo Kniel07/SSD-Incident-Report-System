@@ -74,7 +74,7 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
 }
 
 /** Native dialog: focus trap, Escape and inert background come from the browser. */
-export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean | 'sheet' }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
@@ -84,7 +84,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, [])
   return (
     <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose() }}
-      className={`m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl p-0 shadow-2xl backdrop:bg-navy/60 ${wide ? 'max-w-4xl' : 'max-w-lg'}`}>
+      className={`m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl p-0 shadow-2xl backdrop:bg-navy/60 ${wide === 'sheet' ? 'max-w-[1290px]' : wide ? 'max-w-4xl' : 'max-w-lg'}`}>
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3 no-print">
         <h2 id={id} className="font-bold text-navy">{title}</h2>
         <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100">

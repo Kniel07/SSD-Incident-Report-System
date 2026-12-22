@@ -22,13 +22,13 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
-/** Controlled vocabulary. FAI-SSD owns it; items are deactivated, never deleted, so history stays readable. */
+/** Controlled vocabulary. Only the IT administrator changes it; items are deactivated, never deleted, so history stays readable. */
 @RestController
 @RequestMapping("/api/reference")
 @RequiredArgsConstructor
 class ReferenceController {
 
-    private static final String OWNERS = "hasAnyRole('SSD','ADMIN')";
+    private static final String ADMIN = "hasRole('ADMIN')";
 
     private final CategoryRepository categories;
     private final ZoneRepository zones;
@@ -88,7 +88,7 @@ class ReferenceController {
 
     @PostMapping("/categories")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize(OWNERS)
+    @PreAuthorize(ADMIN)
     @Transactional
     public CategoryView addCategory(@Valid @RequestBody CategoryRequest body, @AuthenticationPrincipal CurrentUser user) {
         Category category = new Category();
@@ -97,7 +97,7 @@ class ReferenceController {
     }
 
     @PutMapping("/categories/{id}")
-    @PreAuthorize(OWNERS)
+    @PreAuthorize(ADMIN)
     @Transactional
     public CategoryView updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequest body,
                                        @AuthenticationPrincipal CurrentUser user) {
@@ -106,7 +106,7 @@ class ReferenceController {
 
     @PostMapping("/zones")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize(OWNERS)
+    @PreAuthorize(ADMIN)
     public ZoneView addZone(@Valid @RequestBody ZoneRequest body, @AuthenticationPrincipal CurrentUser user) {
         Zone zone = new Zone();
         zone.setSortOrder((int) zones.count() + 1);
@@ -114,7 +114,7 @@ class ReferenceController {
     }
 
     @PutMapping("/zones/{id}")
-    @PreAuthorize(OWNERS)
+    @PreAuthorize(ADMIN)
     public ZoneView updateZone(@PathVariable Long id, @Valid @RequestBody ZoneRequest body,
                                @AuthenticationPrincipal CurrentUser user) {
         return save(zones.findById(id).orElseThrow(() -> ApiException.notFound("The location")), body, user);
@@ -122,7 +122,7 @@ class ReferenceController {
 
     @PostMapping("/guard-codes")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize(OWNERS)
+    @PreAuthorize(ADMIN)
     public GuardCodeView addGuardCode(@Valid @RequestBody GuardCodeRequest body, @AuthenticationPrincipal CurrentUser user) {
         GuardCode code = new GuardCode();
         code.setSortOrder((int) guardCodes.count() + 1);
@@ -130,20 +130,20 @@ class ReferenceController {
     }
 
     @PutMapping("/guard-codes/{id}")
-    @PreAuthorize(OWNERS)
+    @PreAuthorize(ADMIN)
     public GuardCodeView updateGuardCode(@PathVariable Long id, @Valid @RequestBody GuardCodeRequest body,
                                          @AuthenticationPrincipal CurrentUser user) {
         return save(guardCodes.findById(id).orElseThrow(() -> ApiException.notFound("The code name")), body, user);
     }
 
     @GetMapping("/notification-groups")
-    @PreAuthorize(OWNERS)
+    @PreAuthorize(ADMIN)
     public List<EscalationMatrix.Group> groups() {
         return escalation.groups();
     }
 
     @PutMapping("/notification-groups/{code}")
-    @PreAuthorize(OWNERS)
+    @PreAuthorize(ADMIN)
     public void updateGroup(@PathVariable String code, @Valid @RequestBody GroupRequest body,
                             @AuthenticationPrincipal CurrentUser user) {
         if (!escalation.updateEmails(code, body.emails())) {

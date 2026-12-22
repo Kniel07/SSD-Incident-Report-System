@@ -53,7 +53,7 @@ function Workspace() {
     ['/brief', 'fa-envelope-open-text', 'Daily brief', caseTeam],
     ['/dashboard', 'fa-chart-column', 'Dashboard', oversight],
     ['/inbox', 'fa-bell', 'Alerts', user.notificationGroup !== null, unread],
-    ['/admin', 'fa-sliders', 'Administration', role === 'ADMIN' || role === 'SSD'],
+    ['/admin', 'fa-sliders', 'Administration', role === 'ADMIN'],
     ['/audit', 'fa-list-check', 'Access log', role === 'ADMIN' || role === 'AUDITOR'],
   ]
   const allowed = links.filter((l) => l[3])

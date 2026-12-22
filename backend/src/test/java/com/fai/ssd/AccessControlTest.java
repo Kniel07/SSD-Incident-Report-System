@@ -114,6 +114,15 @@ class AccessControlTest extends ApiTestBase {
     }
 
     @Test
+    void onlyTheAdministratorChangesReferenceLists() throws Exception {
+        for (String user : java.util.List.of("guard1", "comcen1", "ssd1", "gm1", "dpo1")) {
+            send(user, "/api/reference/guard-codes", Map.of("name", "Falcon", "active", true)).andExpect(status().isForbidden());
+            as(user, get("/api/reference/notification-groups")).andExpect(status().isForbidden());
+        }
+        as("admin1", get("/api/reference/notification-groups")).andExpect(status().isOk());
+    }
+
+    @Test
     void dashboardCountsWithoutPersonalData() throws Exception {
         submitAndApprove("LOW");
         String today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Manila")).toString();

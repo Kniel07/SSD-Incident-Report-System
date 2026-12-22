@@ -11,10 +11,9 @@ interface Group { code: string; name: string; emails: string }
 const ICONS = ['fa-mask', 'fa-car-burst', 'fa-person-walking-dashed-line-arrow-right', 'fa-fire', 'fa-kit-medical', 'fa-hammer', 'fa-users-slash', 'fa-triangle-exclamation', 'fa-dog', 'fa-box-open', 'fa-bolt', 'fa-water', 'fa-person-circle-question', 'fa-bomb', 'fa-shield-halved']
 
 export function Admin() {
-  const { user, reference, refresh } = useSignedIn()
-  const isAdmin = user.role === 'ADMIN'
-  const [tab, setTab] = useState(isAdmin ? 'Accounts' : 'Categories')
-  const accounts = useApi<Account[]>(isAdmin ? '/api/admin/users' : null)
+  const { reference, refresh } = useSignedIn()
+  const [tab, setTab] = useState('Accounts')
+  const accounts = useApi<Account[]>('/api/admin/users')
   const groups = useApi<Group[]>('/api/reference/notification-groups')
   const [edit, setEdit] = useState<{ kind: 'account'; item?: Account } | { kind: 'category'; item?: Category } | { kind: 'zone'; item?: Zone } | { kind: 'code'; item?: GuardCode } | { kind: 'group'; item: Group } | null>(null)
   const saved = () => { setEdit(null); refresh(); accounts.reload(); groups.reload() }
@@ -29,7 +28,7 @@ export function Admin() {
         {tab === 'Guard code names' && <button className="btn-primary" onClick={() => setEdit({ kind: 'code' })}><Icon name="fa-plus" />New code name</button>}
         {tab === 'Locations' && <button className="btn-primary" onClick={() => setEdit({ kind: 'zone' })}><Icon name="fa-plus" />New location</button>}
       </PageHeader>
-      <div className="mb-3 flex gap-1 overflow-x-auto">{[...(isAdmin ? ['Accounts'] : []), 'Categories', 'Guard code names', 'Locations', 'Alert recipients'].map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${tab === t ? 'bg-navy text-white' : 'text-slate-700 hover:bg-slate-200'}`}>{t}</button>)}</div>
+      <div className="mb-3 flex gap-1 overflow-x-auto">{['Accounts', 'Categories', 'Guard code names', 'Locations', 'Alert recipients'].map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${tab === t ? 'bg-navy text-white' : 'text-slate-700 hover:bg-slate-200'}`}>{t}</button>)}</div>
       <ErrorNote>{accounts.error ?? groups.error}</ErrorNote>
       <ul className="card divide-y divide-slate-100 overflow-hidden">
         {tab === 'Accounts' && accounts.data?.map((a) => row(a.id, a.displayName, `${a.username}, ${roleLabel[a.role]}${a.caseAccess ? ', case access' : ''}`, a.enabled, () => setEdit({ kind: 'account', item: a })))}

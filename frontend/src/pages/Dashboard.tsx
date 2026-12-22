@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { query } from '../lib/api'
-import { date, dateTime, daysBefore, duration, manilaDate, SEVERITIES, severityColor, severityLabel, statusLabel } from '../lib/format'
+import { BriefTable, copyRich, loadRows, longDate, PrintLandscape, RestrictedTable, type Row } from '../cases/brief'
+import { errorText, query } from '../lib/api'
+import { dateTime, daysBefore, duration, manilaDate, SEVERITIES, severityColor, severityLabel } from '../lib/format'
 import { useSignedIn } from '../lib/session'
-import type { Dashboard as Data } from '../lib/types'
+import type { Dashboard as Data, Severity } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { Empty, ErrorNote, Icon, Modal, PageHeader, SeverityBadge } from '../ui'
 
@@ -47,7 +48,7 @@ export function Dashboard() {
         )}
         {reference.mapEnabled && <Link to="/map" className="mt-4 flex items-center justify-between rounded-2xl bg-navy px-6 py-5 text-white hover:bg-navy-soft"><span><b className="block">Interactive incident map</b><span className="text-sm text-slate-300">{user.caseAccess ? 'Pins, evidence, hotspots and patrol routes' : 'District-level view'}</span></span><Icon name="fa-map-location-dot" className="text-3xl text-teal-300" /></Link>}
       </>}
-      {print && d && <Modal wide title="Management summary" onClose={() => setPrint(false)}><Summary d={d} /></Modal>}
+      {print && d && <Modal wide="sheet" title="Management summary" onClose={() => setPrint(false)}><Summary d={d} severity={severity} /></Modal>}
     </div>
   )
 }
@@ -90,15 +91,56 @@ function Bars({ rows }: { rows: [string, number][] }) {
   return <ul className="space-y-3">{rows.map(([name, n]) => <li key={name}><div className="mb-1 text-sm font-medium text-slate-800">{name}</div><div className="flex items-center gap-2"><div className="h-3.5 rounded-r bg-teal-700" style={{ width: `${(n / max) * 88}%` }} /><span className="text-sm font-semibold tabular-nums">{n}</span></div></li>)}</ul>
 }
 
-function Summary({ d }: { d: Data }) {
+/** Above this, the pictures of a period would make the e-mail too large for most mailboxes. */
+const PICTURE_LIMIT = 60
+const TITLE = 'Security Incident Management Summary'
+
+function Summary({ d, severity }: { d: Data; severity: string }) {
+  const { user } = useSignedIn()
+  const [copied, setCopied] = useState(false) // On the button: a toast would sit behind the dialog.
+  const sheet = useRef<HTMLDivElement>(null)
+  const [pictures, setPictures] = useState(d.verified <= PICTURE_LIMIT)
+  const [rows, setRows] = useState<Row[] | null>(null)
+  const [error, setError] = useState('')
+  const { from, to } = d
+
+  useEffect(() => {
+    if (!user.caseAccess) return
+    let live = true
+    setRows(null)
+    setCopied(false)
+    setError('')
+    loadRows({ from, to, severity }, pictures).then((r) => live && setRows(r)).catch((e) => live && setError(errorText(e)))
+    return () => { live = false }
+  }, [from, to, severity, pictures, user.caseAccess])
+
+  const ready = !user.caseAccess || rows !== null
+  const intro = <>
+    {from === to ? longDate(from) : `${longDate(from)} to ${longDate(to)}`}, recorded/reported security events for perusal.{severity && ` ${severityLabel[severity as Severity]} severity only.`}<br />
+    <b>{d.verified}</b> verified, <b>{d.open + d.pending}</b> open or pending, <b>{d.turnedOver}</b> turned over, <b>{d.resolved}</b> resolved, <b>{d.closed}</b> formally closed, <b>{d.overdue}</b> overdue. {d.awaitingReview} awaiting verification, not counted. Generated {dateTime(d.generatedAt)}.
+  </>
+  const copy = async () => {
+    try {
+      await copyRich(sheet.current!)
+      setCopied(true)
+    } catch {
+      setError('The browser did not allow copying. Use Print or save as PDF instead.')
+    }
+  }
   return (
-    <div className="print-sheet bg-white text-sm">
-      <div className="mb-4 border-b-2 border-navy pb-3"><h2 className="text-lg font-bold text-navy">Security incident management summary</h2><p>Filinvest City, {date(d.from)} to {date(d.to)}. Generated {dateTime(d.generatedAt)}.</p></div>
-      <p className="mb-4"><b>{d.verified}</b> verified, <b>{d.open + d.pending}</b> open or pending, <b>{d.turnedOver}</b> turned over, <b>{d.resolved}</b> resolved, <b>{d.closed}</b> formally closed, <b>{d.overdue}</b> overdue. {d.awaitingReview} reports await verification and are not counted.</p>
-      <table className="w-full border-collapse text-left"><thead><tr>{['ICN', 'Incident time', 'Category', 'District', 'Severity', 'Status'].map((h) => <th key={h} className="border border-slate-300 bg-slate-100 px-2 py-1.5">{h}</th>)}</tr></thead>
-        <tbody>{d.rows.map((r) => <tr key={r.icn}><td className="whitespace-nowrap border border-slate-300 px-2 py-1 font-mono text-xs">{r.icn}</td><td className="whitespace-nowrap border border-slate-300 px-2 py-1 tabular-nums">{dateTime(r.occurredAt)}</td><td className="border border-slate-300 px-2 py-1">{r.category}</td><td className="border border-slate-300 px-2 py-1">{r.zone}</td><td className="border border-slate-300 px-2 py-1">{severityLabel[r.severity]}</td><td className="border border-slate-300 px-2 py-1">{statusLabel[r.status]}{r.closed && ', closed'}{r.overdue && ', overdue'}</td></tr>)}</tbody></table>
-      <p className="mt-3 text-xs text-slate-600">Verification is an operational review, not a legal finding. Internal use only.</p>
-      <div className="mt-4 text-right no-print"><button className="btn-primary" onClick={() => window.print()}><Icon name="fa-print" />Print or save as PDF</button></div>
-    </div>
+    <>
+      <PrintLandscape />
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2 no-print">
+        {user.caseAccess && <label className="mr-auto flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-teal-700" checked={pictures} onChange={(e) => setPictures(e.target.checked)} />Include pictures{d.verified > PICTURE_LIMIT && ' (may be too large for an e-mail)'}</label>}
+        <button className="btn-teal" disabled={!ready} onClick={copy}><Icon name={copied ? 'fa-check' : 'fa-copy'} />{copied ? 'Copied, paste it into an e-mail' : 'Copy for e-mail'}</button>
+        <button className="btn-plain" disabled={!ready} onClick={() => window.print()}><Icon name="fa-print" />Print or save as PDF</button>
+      </div>
+      <ErrorNote>{error}</ErrorNote>
+      {!ready && !error && <p className="p-8 text-center text-slate-600">Preparing the summary…</p>}
+      {ready && <div className="overflow-x-auto"><div ref={sheet} className="print-sheet brief-sheet bg-white">
+        {rows ? <BriefTable dated title={TITLE} intro={intro} rows={rows} /> : <RestrictedTable title={TITLE} intro={intro} rows={d.rows} />}
+        <p style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '11px', color: '#444', margin: '10px 0 0' }}>Verification is an operational review, not a legal finding. Internal use only.</p>
+      </div></div>}
+    </>
   )
 }

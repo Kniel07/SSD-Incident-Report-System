@@ -107,6 +107,15 @@ test('a report goes from the guard through verification to closure', async ({ br
   expect(copied).toContain('Item recovered and returned.')
   expect(copied).toContain('src="data:image/jpeg')
   expect(copied).not.toContain('/api/')
+
+  await ssd.goto('/admin')
+  await expect(ssd).toHaveURL(/dashboard/)
+  await expect(ssd.getByRole('link', { name: 'Administration' })).toHaveCount(0)
+  await ssd.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await ssd.getByRole('button', { name: 'Management summary' }).click()
+  await expect(ssd.getByRole('row').filter({ hasText: place })).toContainText('Item recovered and returned.')
+  await ssd.getByRole('button', { name: 'Copy for e-mail' }).click()
+  await expect(ssd.getByRole('button', { name: /^Copied/ })).toBeVisible()
   for (const page of [guard, comcen, ssd]) await page.close()
 })
 
@@ -120,6 +129,7 @@ test('management without case access sees districts, not case details', async ({
   await page.getByRole('button', { name: 'Management summary' }).click()
   await expect(page.getByRole('dialog').getByRole('table')).toBeVisible()
   await expect(page.getByRole('dialog')).not.toContainText('SG ')
+  await expect(page.getByRole('columnheader', { name: 'Brief Description' })).toHaveCount(0)
   await page.close()
 })
 
