@@ -1,0 +1,48 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run demo",
+      "detail": "Server and web client with sample data. Open http://localhost:5173",
+      "dependsOn": ["Server (demo)", "Web client"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Server (demo)",
+      "type": "shell",
+      "command": "./mvnw spring-boot:run",
+      "windows": { "command": ".\\mvnw.cmd spring-boot:run" },
+      "options": { "cwd": "${workspaceFolder}/backend", "env": { "SPRING_PROFILES_ACTIVE": "demo" } },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "demo" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Web client",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "dependsOn": "Install web packages",
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "demo" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Install web packages",
+      "type": "shell",
+      "command": "npm install",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend tests",
+      "type": "shell",
+      "command": "./mvnw test",
+      "windows": { "command": ".\\mvnw.cmd test" },
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

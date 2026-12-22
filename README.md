@@ -28,7 +28,11 @@ Open http://localhost:8080. Every demo account uses the password `FilinvestDemo1
 | `dpo` | Data privacy / audit | Dashboard, district-level map, access log |
 | `admin` | IT administrator | Accounts, categories, locations, recipients, access log. No case content |
 
-For frontend work, run `npm run dev` in `frontend/`. It proxies `/api` to port 8080.
+### In VS Code
+
+Needs Java 21 (JDK) and Node 22; the Maven wrapper fetches Maven. Open the repository folder and press **Ctrl+Shift+B** (macOS: Cmd+Shift+B). When the server terminal says `Demo data ready`, open http://localhost:5173. Edits to the web client appear at once.
+
+To debug the server, install the recommended Java extensions, run the task `Web client`, then start `Debug server (demo)` with F5.
 
 ## Deploy
 

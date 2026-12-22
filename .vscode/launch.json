@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug server (demo)",
+      "type": "java",
+      "request": "launch",
+      "mainClass": "com.fai.ssd.SsdApplication",
+      "cwd": "${workspaceFolder}/backend",
+      "env": { "SPRING_PROFILES_ACTIVE": "demo" }
+    }
+  ]
+}
