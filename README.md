@@ -34,6 +34,23 @@ Needs Java 21 (JDK) and Node 22; the Maven wrapper fetches Maven. Open the repos
 
 To debug the server, install the recommended Java extensions, run the task `Web client`, then start `Debug server (demo)` with F5.
 
+## Public demo (GitHub Pages)
+
+GitHub Pages serves files only, so it cannot run the server or the database. `.github/workflows/pages.yml` publishes a **demonstration** instead: the same screens with a simulated server in the browser (`frontend/src/demo/`) and the fictional data above.
+
+Turn it on once: repository **Settings → Pages → Source: GitHub Actions**, then run **Actions → Publish demo**. Later changes to `frontend/` publish by themselves.
+
+- Visitors pick a role; there are no passwords. The page is public, but marked `noindex`.
+- Everything stays in the visitor's tab: reports are not shared between devices, no e-mail is sent, and closing the tab clears it. **Do not enter real incidents.**
+- The simulated rules copy `IncidentService` and `IncidentQueries`. Change both together. They are not a security boundary.
+- Other builds leave the demo code out.
+
+To build and test it:
+
+```bash
+cd frontend && BASE_PATH=/SSD-Incident-Report-System/ npm run build:demo && npm run e2e:demo
+```
+
 ## Deploy
 
 ```bash

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api, errorText } from '../lib/api'
+import { BASE } from '../lib/demo'
 import { useSession } from '../lib/session'
 import { ErrorNote, Field, Icon } from '../ui'
 
@@ -25,7 +26,7 @@ export function Login() {
     <main className="grid min-h-dvh place-items-center bg-navy p-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-2xl bg-white p-7 shadow-2xl">
         <div className="flex items-center gap-3">
-          <img src="/icon.svg" alt="" className="size-12" />
+          <img src={`${BASE}/icon.svg`} alt="" className="size-12" />
           <div><h1 className="font-bold leading-tight text-navy">Security Incident Reporting</h1><p className="text-sm text-slate-600">FAI-SSD, Filinvest City</p></div>
         </div>
         <Field label="Username"><input name="username" className="input" autoComplete="username" autoCapitalize="none" required autoFocus /></Field>

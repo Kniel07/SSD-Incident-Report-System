@@ -1,0 +1,42 @@
+# Publishes the in-browser demonstration to GitHub Pages. The real system needs a server; see README, "Deploy".
+name: Publish demo
+
+on:
+  push:
+    branches: [main, claude/ecstatic-gates-wvlm7e]
+    paths: ['frontend/**', 'backend/src/main/resources/demo-incidents.csv', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build:demo
+        working-directory: frontend
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: frontend/dist-demo
+      - id: deploy
+        uses: actions/deploy-pages@v4

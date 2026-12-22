@@ -1,3 +1,5 @@
+import { DEMO } from './demo'
+
 export class ApiError extends Error {
   constructor(public status: number, message: string, public fields: Record<string, string> = {}) {
     super(message)
@@ -22,6 +24,7 @@ function toError(status: number, body: string) {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (DEMO) return (await import('../demo/server')).handle<T>(method, path, body)
   let response: Response
   try {
     response = await fetch(path, {
@@ -48,6 +51,7 @@ export const api = {
 
   /** Multipart request; XHR because fetch cannot report upload progress. */
   upload<T>(path: string, data: unknown, files: File[], onProgress?: (fraction: number) => void): Promise<T> {
+    if (DEMO) return import('../demo/server').then((s) => s.handle<T>('POST', path, data, files))
     const form = new FormData()
     form.append('data', new Blob([JSON.stringify(data)], { type: 'application/json' }))
     files.forEach((f) => form.append('files', f))

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { BASE, DEMO } from './lib/demo'
 import { roleLabel } from './lib/format'
 import { useSession, useSignedIn } from './lib/session'
 import type { InboxItem, Role, Summary } from './lib/types'
@@ -13,6 +14,7 @@ import { Queue } from './pages/Queue'
 import { MyReports, Report } from './pages/Report'
 import { Icon } from './ui'
 
+const SignIn = DEMO ? lazy(() => import('./demo/DemoLogin')) : Login
 const IncidentMap = lazy(() => import('./map/IncidentMap'))
 
 const home: Record<Role, string> = { GUARD: '/report', COMCEN: '/queue', SSD: '/dashboard', MANAGEMENT: '/dashboard', AUDITOR: '/dashboard', ADMIN: '/admin' }
@@ -20,7 +22,7 @@ const home: Record<Role, string> = { GUARD: '/report', COMCEN: '/queue', SSD: '/
 export default function App() {
   const { user, ready } = useSession()
   if (!ready) return <div className="grid h-full place-items-center text-slate-600">Loading…</div>
-  if (!user) return <Login />
+  if (!user) return <Suspense><SignIn /></Suspense>
   if (user.mustChangePassword) return <ChangePassword />
   return <Workspace />
 }
@@ -28,8 +30,13 @@ export default function App() {
 function Workspace() {
   const { user, reference, signOut } = useSignedIn()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
   const role = user.role
+  const leave = async () => {
+    await signOut()
+    if (DEMO) navigate('/') // Visitors switch roles often; each role starts on its own home screen.
+  }
   const caseTeam = role === 'COMCEN' || role === 'SSD'
   const oversight = caseTeam || role === 'MANAGEMENT' || role === 'AUDITOR'
   const queue = useApi<Summary[]>(caseTeam ? '/api/incidents/queue' : null, 15_000)
@@ -53,7 +60,7 @@ function Workspace() {
   return (
     <div className="flex h-dvh flex-col">
       <header className="relative z-[1500] flex h-14 shrink-0 items-center gap-4 bg-navy px-4 text-white no-print">
-        <NavLink to={home[role]} className="flex items-center gap-2.5 font-bold"><img src="/icon.svg" alt="" className="size-8" /><span className="hidden whitespace-nowrap sm:max-xl:block min-[1420px]:block">FAI-SSD Incident Reporting</span></NavLink>
+        <NavLink to={home[role]} className="flex items-center gap-2.5 font-bold"><img src={`${BASE}/icon.svg`} alt="" className="size-8" /><span className="hidden whitespace-nowrap sm:max-xl:block min-[1420px]:block">FAI-SSD Incident Reporting</span></NavLink>
         <button className="ml-auto grid size-10 place-items-center rounded-lg hover:bg-white/10 xl:hidden" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name={menu ? 'fa-xmark' : 'fa-bars'} className="text-lg" /></button>
         <div className={`${menu ? 'flex' : 'hidden'} flex-1 gap-1 max-xl:absolute max-xl:inset-x-0 max-xl:top-14 max-xl:flex-col max-xl:bg-navy max-xl:p-3 max-xl:shadow-xl xl:flex xl:items-center`}>
           <nav className="flex flex-1 gap-1 max-xl:flex-col" onClick={() => setMenu(false)}>
@@ -65,10 +72,11 @@ function Workspace() {
           </nav>
           <div className="flex items-center gap-2 text-sm max-xl:border-t max-xl:border-white/15 max-xl:pt-3">
             <NavLink to="/password" onClick={() => setMenu(false)} title="Change password" className="rounded-lg px-2 py-1 text-right leading-tight hover:bg-white/10 max-xl:flex-1 max-xl:text-left"><b className="block whitespace-nowrap">{user.displayName}</b><span className="text-xs text-slate-300">{roleLabel[role]}</span></NavLink>
-            <button onClick={signOut} className="grid size-10 place-items-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Sign out" title="Sign out"><Icon name="fa-right-from-bracket" /></button>
+            <button onClick={leave} className="grid size-10 place-items-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Sign out" title="Sign out"><Icon name="fa-right-from-bracket" /></button>
           </div>
         </div>
       </header>
+      {DEMO && <p className="shrink-0 bg-amber-200 px-4 py-1.5 text-center text-sm text-amber-950 no-print"><b>Public demo.</b> Fictional data, kept only in this tab. Do not enter real incidents.</p>}
       <main key={pathname.split('/')[1]} className="min-h-0 flex-1 overflow-y-auto">
         <Suspense fallback={<p className="p-8 text-center text-slate-600">Loading…</p>}>
           <Routes>

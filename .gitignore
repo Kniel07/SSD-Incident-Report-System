@@ -13,3 +13,4 @@ data/
 __pycache__/
 frontend/test-results/
 frontend/playwright-report/
+dist-demo/

@@ -6,13 +6,14 @@ import 'leaflet/dist/leaflet.css'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import App from './App'
+import { BASE } from './lib/demo'
 import { SessionProvider } from './lib/session'
 import './map/map.css'
 import './styles.css'
 import { ToastProvider } from './ui'
 
 createRoot(document.getElementById('root')!).render(
-  <BrowserRouter>
+  <BrowserRouter basename={BASE || '/'}>
     <SessionProvider>
       <ToastProvider>
         <App />

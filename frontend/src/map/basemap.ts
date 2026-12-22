@@ -1,4 +1,5 @@
 import L from 'leaflet'
+import { BASE } from '../lib/demo'
 
 /** The self-drawn Filinvest City base map: vector data painted onto canvas tiles in an illustrated style. */
 
@@ -35,7 +36,7 @@ const SCALE = 1e-6
 
 let pending: Promise<Basemap> | null = null
 export function loadBasemap() {
-  pending ??= fetch('/basemap/filinvest-city.json')
+  pending ??= fetch(`${BASE}/basemap/filinvest-city.json`)
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error('The base map could not be loaded.'))))
     .then(prepare)
     .catch((e) => { pending = null; throw e })

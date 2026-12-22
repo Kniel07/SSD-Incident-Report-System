@@ -2,6 +2,7 @@ import QRCode from 'qrcode'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, ApiError, errorText } from '../lib/api'
+import { BASE } from '../lib/demo'
 import { fromLocalInput, recordLabel, stamp, STATUSES, statusLabel, toLocalInput } from '../lib/format'
 import { useSignedIn } from '../lib/session'
 import type { IncidentStatus, Summary } from '../lib/types'
@@ -146,7 +147,7 @@ export function Report() {
         <button className="btn-teal w-full py-3.5 text-base" disabled={busy}>{busy ? (files.length ? `Uploading ${Math.round(progress * 100)}%` : 'Submitting…') : 'Submit to ComCen'}</button>
         <p className="text-center text-xs text-slate-500">Personal data entered here is used only for incident response and record keeping, and is visible to authorized personnel only.</p>
       </form>
-      {qr && <Shortcut url={`${reference.baseUrl.includes('localhost') ? location.origin : reference.baseUrl}/report`} onClose={() => setQr(false)} />}
+      {qr && <Shortcut url={`${reference.baseUrl.includes('localhost') ? location.origin + BASE : reference.baseUrl}/report`} onClose={() => setQr(false)} />}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api, errorText } from '../lib/api'
+import { BASE } from '../lib/demo'
 import { ago, eventLabel, readable } from '../lib/format'
 import { useSignedIn } from '../lib/session'
 import type { Case } from '../lib/types'
@@ -41,7 +42,7 @@ export default function CasePreview({ icn, reviewed, onReviewed, onChanged }: {
   }
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(`${location.origin}/map?icn=${icn}`)
+      await navigator.clipboard.writeText(`${location.origin}${BASE}/map?icn=${icn}`)
       toast('Link copied')
     } catch {
       toast('Copying is blocked in this browser')
