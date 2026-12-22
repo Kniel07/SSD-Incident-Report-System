@@ -1,0 +1,69 @@
+spring:
+  application.name: ssd-incident-reporting
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ssd}
+    username: ${DB_USER:ssd}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+  # Browsers may keep static files but must revalidate them, so a new release shows up at once.
+  web.resources.cache.cachecontrol.no-cache: true
+  servlet.multipart:
+    # The 1 GB cap applies to the whole submission; the slack covers form fields and boundaries.
+    max-file-size: 1GB
+    max-request-size: 1030MB
+    file-size-threshold: 1MB
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USER:}
+    password: ${MAIL_PASSWORD:}
+    properties.mail.smtp:
+      auth: ${MAIL_AUTH:true}
+      starttls.enable: ${MAIL_STARTTLS:true}
+      connectiontimeout: 10000
+      timeout: 10000
+      writetimeout: 10000
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
+  tomcat.max-swallow-size: 5MB
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,application/manifest+json,image/svg+xml
+  servlet.session:
+    timeout: 12h
+    cookie:
+      http-only: true
+      same-site: lax
+      secure: ${COOKIE_SECURE:true}
+
+management:
+  endpoints.web.exposure.include: health
+  health.mail.enabled: false
+
+app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  zone-id: Asia/Manila
+  storage:
+    path: ${STORAGE_PATH:./data/attachments}
+    max-submission-bytes: 1073741824
+  shift:
+    # Working assumption. Confirm against the ComCen duty roster (3 day / 3 night).
+    day-starts-at: "06:00"
+    night-starts-at: "18:00"
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:comcen@filinvestcity.com}
+  acknowledgment:
+    # Placeholders until management approves response times (brief section 7).
+    medium-minutes: 60
+    high-minutes: 15
+    critical-minutes: 5
+  map:
+    enabled: ${MAP_ENABLED:true}
+  bootstrap-admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:}

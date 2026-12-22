@@ -1,0 +1,135 @@
+import { devices, expect, test, type Browser, type Page } from '@playwright/test'
+
+const PASSWORD = 'FilinvestDemo1'
+const photo = { name: 'scene.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }
+
+async function signIn(browser: Browser, username: string, options = {}, password = PASSWORD): Promise<Page> {
+  const page = await (await browser.newContext(options)).newPage()
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('close', () => expect(errors).toEqual([]))
+  await page.goto('/login')
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('button', { name: 'Sign out' }).or(page.getByRole('button', { name: 'Menu' })).first()).toBeVisible()
+  return page
+}
+
+async function fillReport(page: Page, place: string) {
+  await page.getByLabel('Guard post').selectOption({ label: 'Festival Mall Perimeter' })
+  await page.getByLabel('Category', { exact: false }).first().selectOption({ label: 'Theft / Pilferage' })
+  await page.getByLabel('Description').fill('Motorcycle helmet taken from a parked unit.')
+  await page.getByLabel('Landmark, gate or corner').fill(place)
+  await page.getByLabel('Action taken').fill('Roving unit checked the area and took a statement.')
+}
+
+test('a report goes from the guard through verification to closure', async ({ browser }) => {
+  const place = `Carpark gate ${Date.now()}`
+  const { defaultBrowserType: _, ...phone } = devices['Pixel 7']
+  const guard = await signIn(browser, 'guard', phone)
+  await expect(guard.getByText('Severity')).toHaveCount(0)
+  await fillReport(guard, place)
+  await guard.locator('.leaflet-container').scrollIntoViewIfNeeded()
+  await guard.locator('.leaflet-container').click()
+  await expect(guard.getByLabel('The pin is approximate')).toBeVisible()
+  await guard.locator('input[type=file]').first().setInputFiles(photo)
+  await guard.getByRole('button', { name: 'Submit to ComCen' }).click()
+  await expect(guard.getByText('Report received by ComCen')).toBeVisible()
+  const icn = (await guard.getByText(/^ICN-\d{4}-\d{4,}$/).textContent())!
+
+  const comcen = await signIn(browser, 'comcen')
+  await comcen.goto(`/queue?icn=${icn}`)
+  await comcen.getByLabel('Remarks or question').fill('Which carpark level?')
+  await comcen.getByRole('button', { name: 'Ask for clarification' }).click()
+  await expect(comcen.getByText('Waiting for clarification: Which carpark level?')).toBeVisible()
+
+  await guard.goto(`/database/${icn}`)
+  await guard.getByRole('button', { name: 'Answer ComCen' }).click()
+  await guard.getByLabel('Your answer').fill('Level 2, near the ramp.')
+  await guard.getByRole('dialog').getByRole('button', { name: 'Answer ComCen' }).click()
+  await expect(guard.getByText('Level 2, near the ramp.')).toBeVisible()
+
+  await comcen.reload()
+  await expect(comcen.getByRole('button', { name: 'Approve and escalate' })).toBeDisabled()
+  await comcen.getByText('High', { exact: true }).click()
+  await expect(comcen.getByText('Approval alerts')).toContainText('GM')
+  await comcen.getByRole('button', { name: 'Approve and escalate' }).click()
+  await expect(comcen.getByText(`${icn} verified and escalated`)).toBeVisible()
+
+  const ssd = await signIn(browser, 'ssd')
+  await ssd.goto('/inbox')
+  await ssd.getByRole('listitem').filter({ hasText: icn }).getByRole('button', { name: 'Acknowledge' }).click()
+  await expect(ssd.getByText(`${icn} acknowledged`)).toBeVisible()
+
+  await ssd.goto(`/map?icn=${icn}`)
+  await expect(ssd.locator('.incident-popup')).toContainText('Theft / Pilferage')
+  await ssd.locator('.incident-popup').getByRole('button', { name: 'Mark as reviewed' }).click()
+  await expect(ssd.locator('.incident-popup').getByRole('button', { name: 'Reviewed' })).toBeVisible()
+  await ssd.getByLabel('Add a note').fill('CCTV copy requested.')
+  await ssd.getByRole('button', { name: 'Add note' }).click()
+  await expect(ssd.getByText('CCTV copy requested.')).toBeVisible()
+
+  await ssd.goto(`/database/${icn}`)
+  await ssd.getByRole('button', { name: 'Update status' }).click()
+  const dialog = ssd.getByRole('dialog')
+  await dialog.getByLabel('New status').selectOption('RESOLVED')
+  await dialog.getByLabel('Notes').fill('Item recovered and returned.')
+  await expect(dialog.getByRole('button', { name: 'Update status' })).toBeDisabled() // Evidence is mandatory.
+  await dialog.locator('input[type=file]').first().setInputFiles(photo)
+  await dialog.getByRole('button', { name: 'Update status' }).click()
+  await expect(dialog).toHaveCount(0)
+  await ssd.getByRole('button', { name: 'Close', exact: true }).click()
+  await dialog.getByLabel('Closure basis').fill('Owner confirmed return.')
+  await dialog.locator('input[type=file]').first().setInputFiles(photo)
+  await dialog.getByRole('button', { name: 'Close record' }).click()
+  await expect(ssd.getByRole('button', { name: 'Reopen' })).toBeVisible()
+  for (const page of [guard, comcen, ssd]) await page.close()
+})
+
+test('management without case access sees districts, not case details', async ({ browser }) => {
+  const page = await signIn(browser, 'executive')
+  await page.goto('/map')
+  await expect(page.getByText('Exact locations are restricted.')).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Case' })).toHaveCount(0)
+  await page.goto('/database')
+  await expect(page).toHaveURL(/dashboard/)
+  await page.getByRole('button', { name: 'Management summary' }).click()
+  await expect(page.getByRole('dialog').getByRole('table')).toBeVisible()
+  await expect(page.getByRole('dialog')).not.toContainText('SG ')
+  await page.close()
+})
+
+test('ComCen files a hotline call from a point on the map', async ({ browser }) => {
+  const page = await signIn(browser, 'comcen')
+  await page.goto('/map')
+  await expect(page.locator('.pin').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Report an incident at the map centre' }).click()
+  await expect(page.getByLabel('The pin is approximate')).toBeChecked()
+  await page.getByLabel('Caller name').fill('Facilities desk')
+  await page.getByLabel('Duty guard name').fill('SG Test')
+  await fillReport(page, 'Hotline test corner')
+  await page.getByRole('button', { name: 'Submit to ComCen' }).click()
+  await expect(page.getByText('Report received by ComCen')).toBeVisible()
+  await page.close()
+})
+
+test('a new account must replace its temporary password', async ({ browser }) => {
+  const name = `guard${Date.now()}`
+  const admin = await signIn(browser, 'admin')
+  await admin.getByRole('button', { name: 'New account' }).click()
+  const dialog = admin.getByRole('dialog')
+  await dialog.getByLabel('Username').fill(name)
+  await dialog.getByLabel('Full name').fill('SG New Guard')
+  await dialog.getByLabel('Temporary password').fill('Temporary-123')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  const guard = await signIn(browser, name, {}, 'Temporary-123')
+  await guard.getByLabel('Current password').fill('Temporary-123')
+  await guard.getByLabel('New password', { exact: false }).first().fill('Own-Password-456')
+  await guard.getByLabel('Repeat new password').fill('Own-Password-456')
+  await guard.getByRole('button', { name: 'Change password' }).click()
+  await expect(guard.getByRole('heading', { name: 'Field incident report' })).toBeVisible()
+  for (const page of [admin, guard]) await page.close()
+})

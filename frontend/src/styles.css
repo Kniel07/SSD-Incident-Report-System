@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --color-navy: #0f243e;
+  --color-navy-soft: #1a365d;
+  --color-teal: #0d9488;
+  --color-crimson: #b42318;
+  --color-surface: #f8fafc;
+  /* Severity steps, checked for colour-vision deficiency. Always shown with a text label. */
+  --color-sev-low: #3b82c4;
+  --color-sev-medium: #e0a800;
+  --color-sev-high: #e8590c;
+  --color-sev-critical: #9f1239;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:opacity-50;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { background: var(--color-surface); color: #0f172a; font-family: var(--font-sans); }
+  button, select, summary, [role='button'] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; }
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-slate-200 bg-white; }
+  .input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 disabled:bg-slate-100; }
+  .btn-primary { @apply btn bg-navy text-white enabled:hover:bg-navy-soft; }
+  .btn-teal { @apply btn bg-teal-700 text-white enabled:hover:bg-teal-800; }
+  .btn-plain { @apply btn border border-slate-300 bg-white text-navy enabled:hover:bg-slate-100; }
+  .btn-danger { @apply btn border border-red-300 bg-white text-crimson enabled:hover:bg-red-50; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* Print only the sheet: hide everything that neither contains it nor belongs to it, then let its parents flow. */
+@media print {
+  body:has(.print-sheet) :not(:has(.print-sheet), .print-sheet, .print-sheet *) { display: none !important; }
+  html, body, body :has(.print-sheet) { display: block !important; position: static !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; background: #fff !important; box-shadow: none !important; }
+  .no-print { display: none !important; }
+  .print-sheet tr, .print-sheet li { break-inside: avoid; }
+  * { print-color-adjust: exact; }
+}

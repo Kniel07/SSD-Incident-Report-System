@@ -1,0 +1,10 @@
+# Zero-setup demonstration: in-memory database, sample incidents, shared password.
+# Never use this profile with real incident data.
+spring:
+  datasource:
+    url: jdbc:h2:mem:ssd;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+server.servlet.session.cookie.secure: false
+app:
+  storage.path: ./data/demo-attachments
