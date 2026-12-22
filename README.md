@@ -21,8 +21,8 @@ Open http://localhost:8080. Every demo account uses the password `FilinvestDemo1
 | Account | Role | Sees |
 |---|---|---|
 | `guard` | Roving guard | Report form, own reports |
-| `comcen` | ComCen reviewer | Queue, hotline intake, database, map, dashboard |
-| `ssd`, `manager` | FAI-SSD | Queue (read only), database, map, dashboard, alerts, closure, administration |
+| `comcen` | ComCen reviewer | Queue, hotline intake, database, map, daily brief, dashboard |
+| `ssd`, `manager` | FAI-SSD | Queue (read only), database, map, daily brief, dashboard, alerts, closure, administration |
 | `gm` | Management with case access | Dashboard, map, records, alerts |
 | `executive` | Management | Dashboard and a district-level map, no personal data |
 | `dpo` | Data privacy / audit | Dashboard, district-level map, access log |
@@ -91,6 +91,7 @@ tools/      Base map generator
 - **Case number**: `ICN-YEAR-0001`, assigned on submission from a locked counter. A retried upload returns the same number.
 - **Approval** saves the record, severity, timestamp, shift and alerts in one transaction. E-mail then goes out from an outbox, so a mail failure never loses a verified record.
 - **Alert tiers**: Low: Supervisor. Medium: + Manager. High: + Department Head, FC GM. Critical: + DSU. ComCen can alert for High and Critical before verification finishes.
+- **Daily brief**: ComCen's *COMCEN Daily Operations Brief* for one day, copied into an e-mail or saved as PDF. It lists verified reports by incident date, with up to four pictures each. *Closed* means resolved, turned over or closed; *Open* means open or pending.
 - **History**: status changes and closure require evidence. Corrections keep the old value and the reason.
 - **Map access**: exact pins only for ComCen, FAI-SSD and accounts with case access. For others the server itself sends district centres without case numbers. `MAP_ENABLED=false` removes the map.
 

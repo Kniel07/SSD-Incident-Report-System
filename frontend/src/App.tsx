@@ -7,6 +7,7 @@ import type { InboxItem, Role, Summary } from './lib/types'
 import { useApi } from './lib/useApi'
 import { Admin, Audit } from './pages/Admin'
 import { CasePage, Database } from './pages/Database'
+import { DailyBrief } from './pages/DailyBrief'
 import { Dashboard } from './pages/Dashboard'
 import { Inbox } from './pages/Inbox'
 import { ChangePassword, Login } from './pages/Login'
@@ -49,6 +50,7 @@ function Workspace() {
     ['/queue', 'fa-headset', 'ComCen queue', caseTeam, queue.data?.length],
     ['/map', 'fa-map-location-dot', 'Incident map', oversight && reference.mapEnabled],
     ['/database', 'fa-database', 'Database', user.caseAccess],
+    ['/brief', 'fa-envelope-open-text', 'Daily brief', caseTeam],
     ['/dashboard', 'fa-chart-column', 'Dashboard', oversight],
     ['/inbox', 'fa-bell', 'Alerts', user.notificationGroup !== null, unread],
     ['/admin', 'fa-sliders', 'Administration', role === 'ADMIN' || role === 'SSD'],
@@ -86,6 +88,7 @@ function Workspace() {
             {can('/map') && <Route path="/map" element={<IncidentMap />} />}
             {can('/database') && <Route path="/database" element={<Database />} />}
             {(can('/database') || role === 'GUARD') && <Route path="/database/:icn" element={<CasePage />} />}
+            {can('/brief') && <Route path="/brief" element={<DailyBrief />} />}
             {can('/dashboard') && <Route path="/dashboard" element={<Dashboard />} />}
             {can('/inbox') && <Route path="/inbox" element={<Inbox />} />}
             {can('/admin') && <Route path="/admin" element={<Admin />} />}

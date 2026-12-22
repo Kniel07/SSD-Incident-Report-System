@@ -40,11 +40,17 @@
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
+@page landscape { size: A4 landscape; margin: 8mm; }
+
 /* Print only the sheet: hide everything that neither contains it nor belongs to it, then let its parents flow. */
 @media print {
   body:has(.print-sheet) :not(:has(.print-sheet), .print-sheet, .print-sheet *) { display: none !important; }
   html, body, body :has(.print-sheet) { display: block !important; position: static !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; background: #fff !important; box-shadow: none !important; }
   .no-print { display: none !important; }
+  .print-landscape { page: landscape; }
   .print-sheet tr, .print-sheet li { break-inside: avoid; }
+  /* A merged site cell may run over several pages; the incidents beside it may not be cut. */
+  .print-landscape tbody tr { break-inside: auto; }
+  .print-landscape td:not([data-site]) { break-inside: avoid; }
   * { print-color-adjust: exact; }
 }

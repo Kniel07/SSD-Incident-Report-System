@@ -57,6 +57,14 @@ test('the whole workflow runs in the browser without any server call', async ({ 
   await dialog.getByRole('button', { name: 'Close record' }).click()
   await expect(page.getByRole('button', { name: 'Reopen' })).toBeVisible()
 
+  await enter(page, 'ComCen Operator 1')
+  await go(page, 'Daily brief')
+  await page.getByLabel('Date of the incidents').fill(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Manila' }).format())
+  const row = page.getByRole('row').filter({ hasText: 'Carpark gate 9' })
+  await expect(row).toContainText('THEFT / PILFERAGE')
+  await expect(row).toContainText('Returned to owner.')
+  await expect(row.getByRole('img')).toHaveCount(3)
+
   await enter(page, 'Executive Viewer')
   await expect(page.getByText('Verified incidents')).toBeVisible()
   await go(page, 'Incident map')
