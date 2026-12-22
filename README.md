@@ -38,7 +38,7 @@ To debug the server, install the recommended Java extensions, run the task `Web 
 
 GitHub Pages serves files only, so it cannot run the server or the database. `.github/workflows/pages.yml` publishes a **demonstration** instead: the same screens with a simulated server in the browser (`frontend/src/demo/`) and the fictional data above.
 
-Turn it on once: repository **Settings → Pages → Source: GitHub Actions**, then run **Actions → Publish demo**. Later changes to `frontend/` publish by themselves. Do not choose "Deploy from a branch": each push would then replace the demo with a page made from this README.
+Turn it on once: repository **Settings → Pages → Source: GitHub Actions**, then run **Actions → Publish demo**. Later changes to `frontend/` publish by themselves. With "Deploy from a branch", each push shows a page made from this README for a minute or two, until the workflow puts the demo back.
 
 Live at https://kniel07.github.io/SSD-Incident-Report-System/
 

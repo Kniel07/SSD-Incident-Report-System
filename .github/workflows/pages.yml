@@ -1,11 +1,15 @@
 # Publishes the in-browser demonstration to GitHub Pages. The real system needs a server; see README, "Deploy".
-# Needs Settings > Pages > Source: GitHub Actions. With "Deploy from a branch", each push replaces the demo with the README.
+# Best with Settings > Pages > Source: GitHub Actions. With "Deploy from a branch", GitHub publishes the README on each push;
+# the workflow_run trigger then puts the demo back.
 name: Publish demo
 
 on:
   push:
     branches: [main, claude/ecstatic-gates-wvlm7e]
     paths: ['frontend/**', 'backend/src/main/resources/demo-incidents.csv', '.github/workflows/pages.yml']
+  workflow_run:
+    workflows: [pages build and deployment]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
