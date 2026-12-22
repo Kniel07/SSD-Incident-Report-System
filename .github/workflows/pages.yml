@@ -1,4 +1,5 @@
 # Publishes the in-browser demonstration to GitHub Pages. The real system needs a server; see README, "Deploy".
+# Needs Settings > Pages > Source: GitHub Actions. With "Deploy from a branch", each push replaces the demo with the README.
 name: Publish demo
 
 on:
