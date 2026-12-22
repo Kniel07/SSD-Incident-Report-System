@@ -1,12 +1,12 @@
-.leaflet-container { background: #9cacba; font-family: var(--font-sans); outline-offset: -3px; }
+.leaflet-container { background: #f5f5f3; font-family: var(--font-sans); outline-offset: -3px; }
 /* On phones the open sheet replaces the popup. */
 @media (max-width: 767px) { .sheet-open .incident-popup { display: none; } }
 
 /* Night mode of the base map. */
-.map-night.leaflet-container { background: #0d1625; }
+.map-night.leaflet-container { background: #1b2430; }
 .pin-anchor { background: none; border: 0; }
 
-.pin { position: relative; width: 42px; height: 42px; transition: transform .15s; transform-origin: 50% 110%; filter: drop-shadow(0 2px 3px rgb(8 18 32 / .55)); }
+.pin { position: relative; width: 42px; height: 42px; transition: transform .15s; transform-origin: 50% 110%; filter: drop-shadow(0 2px 3px rgb(8 18 32 / .35)); }
 .pin::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 10px; margin-left: -6px; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .pin-disc { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; border: 3px solid #fff; box-shadow: inset 0 0 0 3px var(--ring); background: radial-gradient(circle at 50% 35%, #33435a, #141d2b); color: color-mix(in oklab, var(--glyph) 60%, white); font-size: 15px; }
 .pin-badge { position: absolute; right: -4px; top: -4px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; background: #0f243e; color: #fff; border: 2px solid #fff; font: 800 9px/1 var(--font-sans); }
@@ -21,8 +21,10 @@
 @keyframes pin-pulse { from { transform: scale(1); opacity: .7; } to { transform: scale(2); opacity: 0; } }
 .pin-cluster { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 3px solid #fff; box-shadow: inset 0 0 0 4px var(--ring), 0 2px 6px rgb(8 18 32 / .55); background: #17212f; color: #fff; font: 700 15px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
 
-.district-name { width: max-content; transform: translate(-50%, -50%); color: #fff; font: 800 12px/1.15 var(--font-sans); letter-spacing: .09em; text-transform: uppercase; text-align: center; pointer-events: none; text-shadow: 0 0 5px #0f1c2c, 0 0 5px #0f1c2c, 0 0 5px #0f1c2c, 0 1px 2px #0f1c2c; }
-.district-name small { display: block; margin-top: 3px; color: #ffe39a; font: 700 10px/1 var(--font-sans); letter-spacing: .04em; text-transform: none; }
+.district-name { width: max-content; transform: translate(-50%, -50%); color: #3f4650; font: 700 13px/1.15 var(--font-sans); text-align: center; pointer-events: none; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+.district-name small { display: block; margin-top: 2px; color: #59616c; font: 600 11px/1 var(--font-sans); }
+.map-night .district-name { color: #e3e9f1; text-shadow: 0 0 3px #161e29, 0 0 3px #161e29, 0 0 4px #161e29; }
+.map-night .district-name small { color: #b4c0ce; }
 .district-name.below { transform: translate(-50%, 28px); }
 .heat-pane { filter: blur(16px); pointer-events: none; }
 

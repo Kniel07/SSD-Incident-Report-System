@@ -121,7 +121,7 @@ public abstract class ApiTestBase {
         r.put("submissionKey", UUID.randomUUID().toString());
         r.put("channel", "FIELD_PATROL");
         r.put("categoryId", 1);
-        r.put("postZoneId", 7);
+        r.put("guardCodeId", 1);
         r.put("dutyGuardName", "SG Test");
         r.put("occurredAt", Instant.now().minusSeconds(600).toString());
         r.put("occurredApproximate", false);

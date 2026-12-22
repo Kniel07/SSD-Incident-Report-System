@@ -60,6 +60,7 @@ import org.springframework.transaction.annotation.Transactional;
 class DemoSeeder implements ApplicationRunner {
 
     static final String PASSWORD = "FilinvestDemo1";
+    private static final String AGENCY = "Mahugani Security Agency";
 
     private final UserRepository users;
     private final CategoryRepository categories;
@@ -92,7 +93,7 @@ class DemoSeeder implements ApplicationRunner {
             return;
         }
         String hash = passwords.encode(PASSWORD);
-        AppUser guard = user(hash, "guard", "SG R. Mendoza", Role.GUARD, "Partner Security Agency", null, false);
+        AppUser guard = user(hash, "guard", "SG R. Mendoza", Role.GUARD, AGENCY, null, false);
         AppUser comcen = user(hash, "comcen", "ComCen Operator 1", Role.COMCEN, null, null, false);
         AppUser ssd = user(hash, "ssd", "FAI-SSD Supervisor", Role.SSD, null, "SUPERVISOR", false);
         user(hash, "manager", "FAI-SSD Manager", Role.SSD, null, "MANAGER", false);
@@ -135,10 +136,10 @@ class DemoSeeder implements ApplicationRunner {
         i.setCategory(category);
         i.setSubcategory(row.subcategory());
         i.setSeverity(row.severity());
-        i.setPostZone(zone);
+        i.setGuardCode("Rover " + (Math.floorMod(row.guard().hashCode(), 8) + 1));
         i.setZone(zone);
         i.setDutyGuardName(row.guard());
-        i.setEmployer("Partner Security Agency");
+        i.setEmployer(AGENCY);
         i.setCallerName(hotline ? "Estate Facilities caller" : null);
         i.setCallerDepartment(hotline ? "Facilities" : null);
         i.setOccurredAt(occurred);
@@ -147,6 +148,14 @@ class DemoSeeder implements ApplicationRunner {
         i.setLongitude(row.lng());
         i.setLocationConfidence(hotline ? LocationConfidence.APPROXIMATE : LocationConfidence.EXACT);
         i.setLocationSource(LocationSource.MAP_PIN);
+        if (row.severity() == null && !hotline) {
+            // Field reports reach ComCen without a pin or subcategory.
+            i.setSubcategory(null);
+            i.setLatitude(null);
+            i.setLongitude(null);
+            i.setLocationConfidence(LocationConfidence.DISTRICT_ONLY);
+            i.setLocationSource(LocationSource.DISTRICT);
+        }
         i.setDescription(row.description());
         i.setSuspect("Not known");
         i.setVictim("Not known");

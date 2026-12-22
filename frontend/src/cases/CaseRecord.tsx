@@ -50,7 +50,7 @@ export default function CaseRecord({ data: c, onChange, children }: { data: Case
 
       <dl className="grid gap-x-6 gap-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2">
         <Fact label="Incident time">{dateTime(s.occurredAt)}{c.occurredApproximate && ' (approximate)'}</Fact>
-        <Fact label="Reported by">{s.dutyGuardName}, {c.post}{c.employer && <span className="block text-slate-600">{c.employer}{c.contact && `, ${c.contact}`}</span>}</Fact>
+        <Fact label="Reported by">{s.dutyGuardName}, {c.guardCode}{c.employer && <span className="block text-slate-600">{c.employer}</span>}</Fact>
         <Fact label="Location">{s.locationText}<span className="block text-slate-600">{s.zone}{c.latitude === null ? ', district only' : c.locationConfidence === 'APPROXIMATE' ? ', approximate pin' : ', pinned'}
           {c.latitude !== null && user.caseAccess && reference.mapEnabled && s.recordStatus !== 'DUPLICATE' && <> <Link className="font-semibold text-teal-800 underline" to={`/map?icn=${s.icn}`}>Show on map</Link></>}</span></Fact>
         <Fact label="Intake">{s.channel === 'COMCEN_HOTLINE' ? `ComCen hotline: ${c.callerName}${c.callerDepartment ? `, ${c.callerDepartment}` : ''}` : 'Field patrol'}</Fact>

@@ -39,7 +39,7 @@ export default function IncidentMap() {
   const toast = useToast()
   const [params, setParams] = useSearchParams()
   const [filters, setFilters] = useStored('ssd-map-filters', initialFilters)
-  const [style, setStyle] = useStored<BasemapStyle & { heat: boolean; group: boolean; districts: boolean }>('ssd-map-style',
+  const [style, setStyle] = useStored<BasemapStyle & { heat: boolean; group: boolean; districts: boolean }>('ssd-map-style-2',
     { ...defaultStyle, heat: false, group: true, districts: true })
   const { data, error, reload, setData } = useApi<{ generalized: boolean; markers: Marker[] }>(`/api/map/incidents?days=${filters.days}`, 30_000)
   const [tab, setTab] = useState<Tab>(params.has('icn') ? 'case' : 'markers')
@@ -276,7 +276,7 @@ export default function IncidentMap() {
                 return (
                   <li key={d.name}>
                     <button onClick={() => map.current?.flyToBounds(L.latLngBounds(d.ring), { duration: 0.8 })} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-white/5">
-                      <span className="size-4 shrink-0 rounded" style={{ background: districtColor(i) }} />
+                      {style.tint && <span className="size-4 shrink-0 rounded" style={{ background: districtColor(i) }} />}
                       <span className="min-w-0 flex-1"><b className="block font-semibold text-white">{d.name}</b><span className="text-xs text-slate-400">{active} open or pending</span></span>
                       <span className="text-lg font-bold tabular-nums text-white">{inside.length}</span>
                     </button>

@@ -16,7 +16,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface IncidentRepository extends JpaRepository<Incident, Long>, JpaSpecificationExecutor<Incident> {
 
-    @EntityGraph(attributePaths = {"category", "zone", "postZone", "submittedBy"})
+    @EntityGraph(attributePaths = {"category", "zone", "submittedBy"})
     Optional<Incident> findByIcn(String icn);
 
     /** Row lock: two operators acting on one report are serialized, and the second sees the first one's result. */

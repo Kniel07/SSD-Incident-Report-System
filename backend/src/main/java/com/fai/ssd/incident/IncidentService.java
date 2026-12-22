@@ -6,6 +6,8 @@ import com.fai.ssd.config.AppProperties;
 import com.fai.ssd.notification.EscalationMatrix;
 import com.fai.ssd.notification.NotificationService;
 import com.fai.ssd.notification.Trigger;
+import com.fai.ssd.reference.GuardCode;
+import com.fai.ssd.reference.GuardCodeRepository;
 import com.fai.ssd.reference.Category;
 import com.fai.ssd.reference.CategoryRepository;
 import com.fai.ssd.reference.Subcategory;
@@ -39,6 +41,7 @@ public class IncidentService {
     private final IncidentEventRepository events;
     private final CategoryRepository categories;
     private final ZoneRepository zones;
+    private final GuardCodeRepository guardCodes;
     private final UserRepository users;
     private final AttachmentService attachments;
     private final NotificationService notifications;
@@ -82,10 +85,10 @@ public class IncidentService {
         i.setChannel(s.channel());
         i.setCategory(category);
         i.setSubcategory(validSubcategory(category, s.subcategory()));
-        i.setPostZone(activeZone(s.postZoneId()));
+        i.setGuardCode(activeGuardCode(s.guardCodeId()));
         i.setDutyGuardName(s.dutyGuardName().trim());
-        i.setEmployer(emptyToNull(s.employer()));
-        i.setContact(emptyToNull(s.contact()));
+        // A guard's agency comes from the account and cannot be changed on the form.
+        i.setEmployer(hotline ? emptyToNull(s.employer()) : user.employer());
         i.setCallerName(hotline ? s.callerName().trim() : null);
         i.setCallerDepartment(hotline ? emptyToNull(s.callerDepartment()) : null);
         i.setOccurredAt(s.occurredAt());
@@ -133,6 +136,9 @@ public class IncidentService {
     @Transactional
     void approve(String icn, IncidentRequests.Approval approval, CurrentUser user) {
         Incident i = awaitingReview(icn);
+        applyChanges(i, new IncidentRequests.Correction(null, approval.subcategory(), null, approval.zoneId(), null,
+                approval.latitude(), approval.longitude(), null, null, null, null, null, null,
+                "Completed by ComCen at verification"), Boolean.TRUE.equals(approval.pinApproximate()), user);
         Instant now = clock.instant();
         i.setRecordStatus(RecordStatus.VERIFIED);
         i.setSeverity(approval.severity());
@@ -234,6 +240,13 @@ public class IncidentService {
         if (i.getRecordStatus() == RecordStatus.CLOSED || i.getRecordStatus() == RecordStatus.DUPLICATE) {
             throw ApiException.conflict("Reopen the record before correcting it.");
         }
+        if (applyChanges(i, c, false, user) == 0) {
+            throw ApiException.badRequest("Nothing was changed.");
+        }
+    }
+
+    /** Applies the given fields, logs one event per real change with the old value, and returns their number. */
+    private int applyChanges(Incident i, IncidentRequests.Correction c, boolean pinApproximate, CurrentUser user) {
         var change = new Object() {
             int count;
 
@@ -274,7 +287,7 @@ public class IncidentService {
             change.apply("Map pin", point(i.getLatitude(), i.getLongitude()), point(c.latitude(), c.longitude()), () -> {
                 i.setLatitude(c.latitude());
                 i.setLongitude(c.longitude());
-                i.setLocationConfidence(LocationConfidence.EXACT);
+                i.setLocationConfidence(pinApproximate ? LocationConfidence.APPROXIMATE : LocationConfidence.EXACT);
                 i.setLocationSource(LocationSource.MAP_PIN);
             });
         }
@@ -284,9 +297,7 @@ public class IncidentService {
         change.apply("Witness", i.getWitness(), c.witness(), () -> i.setWitness(c.witness()));
         change.apply("Responders", i.getResponders(), c.responders(), () -> i.setResponders(c.responders()));
         change.apply("Action taken", i.getActionTaken(), c.actionTaken(), () -> i.setActionTaken(c.actionTaken()));
-        if (change.count == 0) {
-            throw ApiException.badRequest("Nothing was changed.");
-        }
+        return change.count;
     }
 
     @Transactional
@@ -381,6 +392,11 @@ public class IncidentService {
     private Category activeCategory(Long id) {
         return categories.findById(id).filter(Category::isActive)
                 .orElseThrow(() -> ApiException.badRequest("Choose a category from the list."));
+    }
+
+    private String activeGuardCode(Long id) {
+        return guardCodes.findById(id).filter(GuardCode::isActive).map(GuardCode::getName)
+                .orElseThrow(() -> ApiException.badRequest("Choose a code name from the list."));
     }
 
     private Zone activeZone(Long id) {

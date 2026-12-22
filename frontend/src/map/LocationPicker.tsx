@@ -6,14 +6,16 @@ import { Icon } from '../ui'
 import { createMap, defaultStyle, disposeMap, districtAt, loadBasemap, type Basemap } from './basemap'
 import { dropPin } from './pins'
 
-export interface Pin { latitude: number; longitude: number; source: 'MAP_PIN' | 'DEVICE_GPS' }
+export interface Pin { latitude: number; longitude: number; source: 'MAP_PIN' }
 
-/** Tap to drop a pin, drag to adjust, or use the phone's position. Reports the district the pin falls in. */
-export default function LocationPicker({ pin, onChange, resolveInitial, removable = true }: {
+/** Click to drop a pin, drag to adjust. Used by ComCen and FAI-SSD; guards describe the place instead. Reports the district the pin falls in. */
+export default function LocationPicker({ pin, onChange, resolveInitial, removable = true, start }: {
   pin: Pin | null; onChange: (pin: Pin | null, zone: Zone | null) => void
   /** Report the district of a pin that was set before the map opened. Off for corrections, which keep the recorded one. */
   resolveInitial?: boolean
   removable?: boolean
+  /** Where the map opens while there is no pin. */
+  start?: { latitude: number; longitude: number }
 }) {
   const { reference } = useSignedIn()
   const box = useRef<HTMLDivElement>(null)
@@ -51,6 +53,11 @@ export default function LocationPicker({ pin, onChange, resolveInitial, removabl
   }, [])
 
   const given = useRef(pin)
+  const opening = useRef(start)
+  useEffect(() => {
+    if (ready && !given.current && opening.current) map.current?.setView([opening.current.latitude, opening.current.longitude], 16.5, { animate: false })
+  }, [ready])
+
   useEffect(() => {
     if (ready && resolveInitial && given.current) placeRef.current(L.latLng(given.current.latitude, given.current.longitude), given.current.source)
   }, [ready, resolveInitial])
@@ -71,34 +78,19 @@ export default function LocationPicker({ pin, onChange, resolveInitial, removabl
     }
   }, [pin, ready])
 
-  const locate = () => {
-    if (!navigator.geolocation) return setMessage('This device cannot share its position. Tap the map instead.')
-    setMessage('Finding your position…')
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const point = L.latLng(coords.latitude, coords.longitude)
-        if (!basemap.current?.extent.contains(point)) return setMessage('You appear to be outside Filinvest City. Tap the map instead.')
-        place(point, 'DEVICE_GPS')
-        map.current?.setView(point, 18)
-      },
-      () => setMessage('Your position is unavailable. Tap the map instead.'),
-      { enableHighAccuracy: true, timeout: 12_000 },
-    )
-  }
-
   return (
     <div>
       <div className="relative isolate overflow-hidden rounded-xl border border-slate-300">
-        <div ref={box} className="h-64 w-full" aria-label="Map of Filinvest City. Tap to place the incident." />
+        <div ref={box} className="h-64 w-full" aria-label="Map of Filinvest City. Click to place the incident." />
         <div className="absolute right-2 top-2 z-[1000] flex flex-col gap-1">
-          {[['fa-plus', 'Zoom in', () => map.current?.zoomIn()], ['fa-minus', 'Zoom out', () => map.current?.zoomOut()], ['fa-location-crosshairs', 'Use my position', locate]].map(([icon, label, action]) => (
+          {[['fa-plus', 'Zoom in', () => map.current?.zoomIn()], ['fa-minus', 'Zoom out', () => map.current?.zoomOut()]].map(([icon, label, action]) => (
             <button key={label as string} type="button" aria-label={label as string} title={label as string} onClick={action as () => void}
               className="grid size-10 place-items-center rounded-lg bg-[#202833] text-white shadow hover:bg-[#2d3846]"><Icon name={icon as string} /></button>
           ))}
         </div>
       </div>
       <div className="mt-1.5 flex items-start justify-between gap-3 text-xs text-slate-600">
-        <span aria-live="polite">{message || 'Tap the map to mark where it happened, or skip and choose the district.'}</span>
+        <span aria-live="polite">{message || (pin ? 'Drag the pin, or click the map to move it.' : 'Click the map to pin the exact spot. Without a pin, the map shows the district centre.')}</span>
         {pin && removable && <button type="button" className="shrink-0 font-semibold text-crimson hover:underline" onClick={() => { setMessage(''); onChange(null, null) }}>Remove pin</button>}
       </div>
     </div>

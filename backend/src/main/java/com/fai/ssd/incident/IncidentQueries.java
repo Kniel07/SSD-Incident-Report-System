@@ -98,7 +98,7 @@ public class IncidentQueries {
                 : List.of();
 
         return new IncidentViews.Detail(IncidentViews.Summary.of(i, today()), i.getSubcategory(),
-                i.getPostZone().getName(), i.getEmployer(), i.getContact(), i.getCallerName(), i.getCallerDepartment(),
+                i.getGuardCode(), i.getEmployer(), i.getCallerName(), i.getCallerDepartment(),
                 i.isOccurredApproximate(), i.getZone().getId(), i.getLatitude(), i.getLongitude(),
                 i.getLocationConfidence(), i.getLocationSource(), i.getDescription(), i.getSuspect(), i.getVictim(),
                 i.getWitness(), i.getResponders(), i.getActionTaken(), i.getLateEntryReason(), i.getReferralAgency(),

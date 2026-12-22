@@ -19,10 +19,11 @@ test('the whole workflow runs in the browser without any server call', async ({ 
 
   await page.goto('./')
   await enter(page, 'SG R. Mendoza')
-  await page.getByLabel('Guard post').selectOption({ label: 'Festival Mall Perimeter' })
+  await page.getByLabel('Code name').selectOption({ label: 'Rover 3' })
+  await page.getByLabel('District').selectOption({ label: 'Festival Mall Perimeter' })
   await page.getByLabel('Category').first().selectOption({ label: 'Theft / Pilferage' })
   await page.getByLabel('Description').fill('Helmet taken from a parked unit.')
-  await page.locator('.leaflet-container').click()
+  await expect(page.locator('.leaflet-container')).toHaveCount(0)
   await page.getByLabel('Landmark, gate or corner').fill('Carpark gate 9')
   await page.getByLabel('Action taken').fill('Took a statement.')
   await page.locator('input[type=file]').first().setInputFiles(photo)
@@ -31,6 +32,8 @@ test('the whole workflow runs in the browser without any server call', async ({ 
 
   await enter(page, 'ComCen Operator 1')
   await page.getByRole('button', { name: new RegExp(icn) }).click()
+  await page.locator('.leaflet-container').click()
+  await page.getByLabel('Subcategory').selectOption('Shoplifting')
   await page.getByText('High', { exact: true }).click()
   await page.getByRole('button', { name: 'Approve and escalate' }).click()
   await expect(page.getByText(`${icn} verified and escalated`)).toBeVisible()

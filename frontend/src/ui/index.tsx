@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { cloneElement, createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { fileSize, recordLabel, severityColor, severityLabel, statusLabel } from '../lib/format'
 import type { IncidentStatus, RecordStatus, Severity } from '../lib/types'
 
@@ -31,17 +31,19 @@ export function RecordBadge({ value }: { value: RecordStatus }) {
 }
 
 export function Field({ label, required, hint, error, children }: {
-  label: string; required?: boolean; hint?: string; error?: string; children: ReactNode
+  label: string; required?: boolean; hint?: string; error?: string; children: ReactElement<{ id?: string; 'aria-describedby'?: string }>
 }) {
+  const id = useId()
+  const notes = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
   return (
-    <label className="block">
-      <span className="mb-1 block text-sm font-semibold text-slate-700">
+    <div className="flex flex-col">
+      <label htmlFor={id} className="block text-sm font-semibold text-slate-700">
         {label}{required && <span className="text-crimson"> *</span>}
-      </span>
-      {children}
-      {error ? <span className="mt-1 block text-xs font-medium text-crimson">{error}</span>
-        : hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
-    </label>
+      </label>
+      {hint && <span id={`${id}-hint`} className="block text-xs leading-snug text-slate-600">({hint.replace(/\.$/, '')})</span>}
+      <div className="mt-auto pt-1.5">{cloneElement(children, { id, 'aria-describedby': notes })}</div>
+      {error && <span id={`${id}-error`} className="mt-1 block text-xs font-medium text-crimson">{error}</span>}
+    </div>
   )
 }
 

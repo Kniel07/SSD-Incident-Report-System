@@ -52,7 +52,7 @@ public final class IncidentViews {
         }
     }
 
-    record Detail(Summary summary, String subcategory, String post, String employer, String contact,
+    record Detail(Summary summary, String subcategory, String guardCode, String employer,
                   String callerName, String callerDepartment, boolean occurredApproximate, Long zoneId,
                   Double latitude, Double longitude, LocationConfidence locationConfidence,
                   LocationSource locationSource, String description, String suspect, String victim, String witness,

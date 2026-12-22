@@ -40,7 +40,7 @@ class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .headers(h -> h
                         .frameOptions(f -> f.sameOrigin())
-                        .permissionsPolicyHeader(p -> p.policy("geolocation=(self), camera=(self), microphone=()"))
+                        .permissionsPolicyHeader(p -> p.policy("geolocation=(), camera=(self), microphone=()"))
                         .contentSecurityPolicy(c -> c.policyDirectives(CONTENT_SECURITY_POLICY)))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()

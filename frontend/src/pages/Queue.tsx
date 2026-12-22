@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, errorText } from '../lib/api'
 import CaseRecord from '../cases/CaseRecord'
@@ -6,6 +6,7 @@ import { ago, dateTime, SEVERITIES, severityColor, severityLabel, severityMeanin
 import { useSignedIn } from '../lib/session'
 import type { Case, Severity, Summary } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import LocationPicker, { type Pin } from '../map/LocationPicker'
 import { Empty, ErrorNote, Field, Icon, useToast } from '../ui'
 
 export function Queue() {
@@ -43,7 +44,7 @@ export function Queue() {
         <ErrorNote>{detailError}</ErrorNote>
         {current && <CaseRecord key={icn} data={current} onChange={(c) => { setData(c); reload() }}>
           {user.role === 'COMCEN' && (current.summary.recordStatus === 'REPORTED' || current.summary.recordStatus === 'PENDING_CLARIFICATION') &&
-            <Review data={current} onDone={(c, finished) => { setData(c); reload(); if (finished) pick(null) }} />}
+            <Review key={icn} data={current} onDone={(c, finished) => { setData(c); reload(); if (finished) pick(null) }} />}
         </CaseRecord>}
         {!icn && queue && <div className="card"><Empty icon="fa-inbox">New reports appear here automatically.</Empty></div>}
       </section>
@@ -57,10 +58,13 @@ function Review({ data: c, onDone }: { data: Case; onDone: (c: Case, finished: b
   const [severity, setSeverity] = useState<Severity | null>(null)
   const [remarks, setRemarks] = useState('')
   const [duplicate, setDuplicate] = useState('')
+  const [subcategory, setSubcategory] = useState(c.subcategory ?? '')
+  const [zoneId, setZoneId] = useState(c.zoneId)
+  const [pin, setPin] = useState<Pin | null>(c.latitude === null ? null : { latitude: c.latitude, longitude: c.longitude!, source: 'MAP_PIN' })
+  const [approximate, setApproximate] = useState(c.locationConfidence === 'APPROXIMATE')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => { setSeverity(null); setRemarks(''); setDuplicate(''); setError('') }, [c.summary.icn])
-  const alerted = c.events.some((e) => e.type === 'IMMEDIATE_ALERT')
+    const alerted = c.events.some((e) => e.type === 'IMMEDIATE_ALERT')
 
   const act = async (path: string, body: object, message: string, finished: boolean) => {
     setBusy(true)
@@ -76,9 +80,10 @@ function Review({ data: c, onDone }: { data: Case; onDone: (c: Case, finished: b
     }
   }
   const icn = c.summary.icn
+  const details = { subcategory: subcategory || null, zoneId, latitude: pin?.latitude ?? null, longitude: pin?.longitude ?? null, pinApproximate: approximate }
   return (
     <div className="space-y-4 rounded-2xl border-2 border-navy bg-white p-5">
-      <h3 className="font-bold text-navy">Verify and assign severity</h3>
+      <h3 className="font-bold text-navy">Verify the report</h3>
       {c.possibleDuplicates.length > 0 && (
         <div className="rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-200">
           <b className="text-amber-950">Possible duplicates: same category and district within two hours</b>
@@ -88,6 +93,17 @@ function Review({ data: c, onDone }: { data: Case; onDone: (c: Case, finished: b
           ))}</ul>
         </div>
       )}
+      <section className="space-y-3" aria-label="Complete the details">
+        <h4 className="text-sm font-bold text-navy">1. Complete the details <span className="block text-xs font-normal text-slate-600">(Guards do not fill these in. Confirm with them by radio; saved when you approve)</span></h4>
+        <p className="rounded-xl bg-slate-100 px-3 py-2 text-sm"><Icon name="fa-location-dot" className="mr-2 text-teal-700" />Guard reported: <b>{c.summary.locationText}</b>, {c.summary.zone}</p>
+        <LocationPicker start={reference.zones.find((z) => z.id === c.zoneId)} removable={c.latitude === null} pin={pin} onChange={(p, zone) => { setPin(p); if (zone) setZoneId(zone.id) }} />
+        {pin && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-teal-700" checked={approximate} onChange={(e) => setApproximate(e.target.checked)} />The pin is approximate</label>}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="District" hint="Follows the pin; change it if the guard says otherwise"><select className="input" value={zoneId} onChange={(e) => setZoneId(+e.target.value)}>{reference.zones.filter((z) => z.active || z.id === c.zoneId).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></Field>
+          <Field label="Subcategory" hint={`More specific type of ${c.summary.category.name}`}><select className="input" value={subcategory} onChange={(e) => setSubcategory(e.target.value)}><option value="">Not sure</option>{reference.categories.find((x) => x.id === c.summary.category.id)?.subcategories.map((x) => <option key={x}>{x}</option>)}</select></Field>
+        </div>
+      </section>
+      <h4 className="text-sm font-bold text-navy">2. Assign severity</h4>
       <fieldset>
         <legend className="sr-only">Severity</legend>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -111,7 +127,7 @@ function Review({ data: c, onDone }: { data: Case; onDone: (c: Case, finished: b
       <Field label="Remarks or question" hint="Required when you ask for clarification"><textarea className="input" rows={2} maxLength={2000} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
       <ErrorNote>{error}</ErrorNote>
       <div className="flex flex-wrap items-center gap-2">
-        <button className="btn-teal" disabled={busy || !severity} onClick={() => act('approve', { severity, remarks }, `${icn} verified and escalated`, true)}><Icon name="fa-check" />Approve and escalate</button>
+        <button className="btn-teal" disabled={busy || !severity} onClick={() => act('approve', { severity, remarks, ...details }, `${icn} verified and escalated`, true)}><Icon name="fa-check" />Approve and escalate</button>
         <button className="btn-plain" disabled={busy || !remarks.trim()} onClick={() => act('clarification', { reason: remarks }, `Clarification requested for ${icn}`, false)}>Ask for clarification</button>
         <span className="flex flex-1 items-center justify-end gap-2"><input aria-label="Original ICN" className="input max-w-44 font-mono" placeholder="ICN-2026-0001" value={duplicate} onChange={(e) => setDuplicate(e.target.value)} />
           <button className="btn-plain" disabled={busy || !duplicate.trim()} onClick={() => act('duplicate', { originalIcn: duplicate, remarks }, `${icn} linked as duplicate`, true)}>Link duplicate</button></span>

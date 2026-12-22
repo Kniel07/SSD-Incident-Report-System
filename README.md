@@ -1,6 +1,6 @@
 # FAI-SSD Security Incident Digital Reporting System
 
-Incident reporting for Filinvest City security: guards report from the field, ComCen verifies and assigns severity, the right people are alerted, and every case keeps its evidence and history. Includes an interactive incident map drawn in the style of a game world map.
+Incident reporting for Filinvest City security: guards report from the field, ComCen verifies and assigns severity, the right people are alerted, and every case keeps its evidence and history. Includes an interactive incident map with filters, case previews and patrol tools.
 
 Built from the project brief V2.1 and the HTML prototype V2.1.
 
@@ -65,11 +65,11 @@ Fill in `.env`, then:
 docker compose up -d --build
 ```
 
-The app listens on `127.0.0.1:8080`; put an HTTPS reverse proxy in front of it. Allow request bodies of 1030 MB and long upload times there. Phones share their location only over HTTPS. The first start creates the administrator from `ADMIN_USERNAME` and `ADMIN_PASSWORD`, who must change that password.
+The app listens on `127.0.0.1:8080`; put an HTTPS reverse proxy in front of it. Allow request bodies of 1030 MB and long upload times there. The first start creates the administrator from `ADMIN_USERNAME` and `ADMIN_PASSWORD`, who must change that password.
 
 Back up both the `db` and `evidence` volumes, together.
 
-Before going live, in Administration: replace the placeholder alert recipients (`@example.invalid`), confirm categories and locations, and create named accounts. Then set `MAIL_ENABLED=true`.
+Before going live, in Administration: replace the placeholder alert recipients (`@example.invalid`) and guard code names (`Rover 1` to `Rover 8`), set each guard account's agency, confirm categories and locations, and create named accounts. Then set `MAIL_ENABLED=true`.
 
 ## How it works
 
@@ -87,6 +87,7 @@ tools/      Base map generator
 | `map`, `report` | Map markers, dashboard, access log |
 | `user`, `reference`, `config` | Accounts and roles, configurable lists, security |
 
+- **Guard form**: kept short. Guards choose their code name and describe the place; the agency comes from their account. ComCen adds the map pin and subcategory while reviewing. A report can be approved without a pin, and then shows at the district centre.
 - **Case number**: `ICN-YEAR-0001`, assigned on submission from a locked counter. A retried upload returns the same number.
 - **Approval** saves the record, severity, timestamp, shift and alerts in one transaction. E-mail then goes out from an outbox, so a mail failure never loses a verified record.
 - **Alert tiers**: Low: Supervisor. Medium: + Manager. High: + Department Head, FC GM. Critical: + DSU. ComCen can alert for High and Critical before verification finishes.
@@ -95,7 +96,7 @@ tools/      Base map generator
 
 ## Incident map
 
-The base map is drawn in the browser from `frontend/public/basemap/filinvest-city.json`, so no incident location or viewing pattern goes to an outside map provider.
+The base map is flat and pale, like common street maps, so only incidents stand out. Night, district colours and commercial lots are optional layers. It is drawn in the browser from `frontend/public/basemap/filinvest-city.json`, so no incident location or viewing pattern goes to an outside map provider.
 
 - Roads, buildings, parks and water: © OpenStreetMap contributors (ODbL), through Overture Maps. **The credit on the map must stay visible.**
 - Commercial lot outlines: from [Strat-Innov/Filinvest-Comm-Lots-Properties-Explorer](https://github.com/Strat-Innov/Filinvest-Comm-Lots-Properties-Explorer). Only names and shapes are used. That repository has no licence file, so confirm reuse with its owner.

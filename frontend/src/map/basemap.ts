@@ -1,7 +1,8 @@
 import L from 'leaflet'
 import { BASE } from '../lib/demo'
 
-/** The self-drawn Filinvest City base map: vector data painted onto canvas tiles in an illustrated style. */
+/** The self-drawn Filinvest City base map: vector data painted onto canvas tiles.
+ * It is flat and pale like common street maps, so that only the incident pins carry strong colour. */
 
 interface RawShape { p: number[]; n?: string }
 interface RawBasemap {
@@ -28,9 +29,9 @@ export interface Basemap {
 }
 
 export interface BasemapStyle { night: boolean; buildings: boolean; tint: boolean; lots: boolean; names: boolean }
-export const defaultStyle: BasemapStyle = { night: false, buildings: true, tint: true, lots: false, names: true }
+export const defaultStyle: BasemapStyle = { night: false, buildings: true, tint: false, lots: false, names: true }
 
-/** One hue per district, in the order of the data file, like the colour-coded quarters of a game map. */
+/** One hue per district, in the order of the data file, for the optional district colours. */
 const DISTRICT_COLORS = ['#3F9A86', '#8C7CC2', '#4B8FB8', '#86A843', '#4A9160', '#D9AC33', '#CB7C52']
 const SCALE = 1e-6
 
@@ -155,23 +156,13 @@ function visibleLabels(labels: Label[], pixelsPerMetre: number) {
 const LABEL_FONT = "600 11px 'Plus Jakarta Sans Variable', system-ui, sans-serif"
 const overlaps = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 
-function mix(hex: string, target: string, amount: number) {
-  const parse = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
-  const [a, b] = [parse(hex), parse(target)]
-  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * amount)).join(',')})`
+const DAY = {
+  land: '#F5F5F3', estate: '#FCFCFB', building: '#E9EAED', buildingEdge: '#D3D6DB', green: '#D2EBD3', water: '#A6DAEB',
+  casing: '#D5D9DE', road: '#FFFFFF', major: '#FCE9B0', majorCasing: '#E9CB76', path: '#C9CED4', rim: '#7C8591', text: '#4A5058', roadText: '#6A7079', halo: '#FFFFFF', lot: '#9F1239',
 }
-
-function palette(style: BasemapStyle) {
-  const n = style.night
-  const roofs = DISTRICT_COLORS.map((c) => {
-    const base = style.tint ? c : n ? '#5B6B80' : '#B9AE98'
-    return n
-      ? { top: mix(base, '#0B1524', 0.42), wall: mix(base, '#050A14', 0.75), edge: mix(base, '#FFFFFF', 0.12), ground: mix(base, '#0F1A2B', 0.8) }
-      : { top: mix(base, '#FFF4DC', 0.12), wall: mix(base, '#1E2B3A', 0.55), edge: mix(base, '#14202E', 0.62), ground: mix(base, '#EFE6D2', 0.66) }
-  })
-  return n
-    ? { mist: '13,22,37', sky: ['#101B2C', '#0B1420'], cloud: 'rgba(120,150,190,.05)', far: '#17243A', farEdge: '#1F2E47', farRoad: '#1D2B42', plate: '#1A2638', rim: '#5F7391', roofs, green: '#1E3B34', greenEdge: '#2E5A4C', water: '#1F4E73', waterEdge: '#3A7CA8', casing: '#070D17', road: '#3B4A61', major: '#54657F', centre: '#C9A227', text: '#D7E1EE', halo: '#0A1220', lot: '#F4C95D' }
-    : { mist: '156,172,186', sky: ['#A9B7C4', '#8FA1B1'], cloud: 'rgba(255,255,255,.10)', far: '#A3B0BC', farEdge: '#8798A7', farRoad: '#BAC5CE', plate: '#E4DAC4', rim: '#46525F', roofs, green: '#A9C27C', greenEdge: '#6F8F4C', water: '#6FB4D6', waterEdge: '#3D83A8', casing: '#6B6455', road: '#F6EFDF', major: '#FBF3E0', centre: '#D9B25F', text: '#26323F', halo: '#FBF6EA', lot: '#9F1239' }
+const NIGHT: typeof DAY = {
+  land: '#1B2430', estate: '#212C3A', building: '#2D3949', buildingEdge: '#3B495B', green: '#203A33', water: '#15344B',
+  casing: '#151C26', road: '#3D4A5C', major: '#6A6148', majorCasing: '#1A1D22', path: '#46546A', rim: '#8592A3', text: '#CDD6E1', roadText: '#A9B5C4', halo: '#161E29', lot: '#F4C95D',
 }
 
 const WIDTH: Record<RoadClass, number> = { x: 15, a: 10, b: 9, c: 6.5, s: 4.2, f: 1.6, r: 3 }
@@ -246,132 +237,53 @@ export interface BasemapLayerInstance extends L.GridLayer {
 }
 
 function paint(ctx: CanvasRenderingContext2D, map: Basemap, style: BasemapStyle, view: Box, k: number, names: Label[]) {
-  const c = palette(style)
+  const c = style.night ? NIGHT : DAY
   const px = 1 / k // one screen pixel, in metres
   const seen = <T extends Shape>(list: T[]) => list.filter((s) => overlaps(s.box, view))
+  const fill = (shapes: Shape[], colour: string) => { ctx.fillStyle = colour; for (const s of shapes) ctx.fill(s.path) }
   ctx.lineJoin = ctx.lineCap = 'round'
 
-  // Misty surroundings.
-  const sky = ctx.createLinearGradient(0, -3200, 2600, 0)
-  sky.addColorStop(0, c.sky[0])
-  sky.addColorStop(1, c.sky[1])
-  ctx.fillStyle = sky
+  ctx.fillStyle = c.land
   ctx.fillRect(view[0], view[1], view[2] - view[0], view[3] - view[1])
-  ctx.fillStyle = c.cloud
-  for (const [x, y, r] of [[300, -500, 520], [2300, -2700, 640], [150, -2300, 560], [2350, -700, 480], [1200, -100, 420]]) {
-    ctx.beginPath()
-    ctx.ellipse(x, y, r, r * 0.45, -0.3, 0, 7)
-    ctx.fill()
-  }
-
-  const roads = seen(map.roads)
-  const buildings = seen(map.buildings)
-  ctx.strokeStyle = c.farRoad
-  for (const r of roads) {
-    if (r.inside || r.kind === 'f') continue
-    ctx.lineWidth = Math.max(WIDTH[r.kind], px)
-    ctx.stroke(r.path)
-  }
-  if (style.buildings) {
-    ctx.fillStyle = c.far
-    ctx.strokeStyle = c.farEdge
-    ctx.lineWidth = px * 0.6
-    for (const b of buildings) {
-      if (b.district < 0) { ctx.fill(b.path); if (k > 0.7) ctx.stroke(b.path) }
-    }
-  }
-
-  // The estate stands out as a raised plate.
-  if (overlaps(map.estate.box, view)) {
-    ctx.save()
-    ctx.shadowColor = 'rgba(8,18,32,.5)'
-    ctx.shadowBlur = 22 * Math.min(k, 2)
-    ctx.shadowOffsetY = 8 * Math.min(k, 2)
-    ctx.fillStyle = c.plate
-    ctx.fill(map.estate.path)
-    ctx.restore()
+  fill([map.estate], c.estate)
+  if (style.tint) {
     ctx.save()
     ctx.clip(map.estate.path)
-    if (style.tint) {
-      map.areas.forEach((a, i) => { ctx.fillStyle = c.roofs[i].ground; ctx.fill(a.path) })
-      map.areas.forEach((a, i) => { ctx.strokeStyle = DISTRICT_COLORS[i]; ctx.globalAlpha = 0.45; ctx.lineWidth = Math.max(5, 2 * px); ctx.stroke(a.path) })
-      ctx.globalAlpha = 1
-    }
+    ctx.globalAlpha = 0.16
+    map.areas.forEach((a, i) => fill([a], DISTRICT_COLORS[i]))
     ctx.restore()
   }
-
-  for (const g of seen(map.green)) {
-    ctx.fillStyle = c.green
-    ctx.strokeStyle = c.greenEdge
-    ctx.lineWidth = Math.max(1.2, px)
-    ctx.fill(g.path); ctx.stroke(g.path)
-  }
-  if (k > 0.55) trees(ctx, seen(map.green), view, c.greenEdge)
-  for (const w of seen(map.water)) {
-    ctx.fillStyle = c.water
-    ctx.strokeStyle = c.waterEdge
-    ctx.lineWidth = Math.max(1.5, px)
-    ctx.fill(w.path); ctx.stroke(w.path)
-  }
+  fill(seen(map.green), c.green)
+  fill(seen(map.water), c.water)
 
   // Roads: every casing first, then every surface, so that junctions join cleanly.
-  const inside = roads.filter((r) => r.inside)
   const order = 'rfscbax'
-  inside.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
-  ctx.strokeStyle = c.casing
-  for (const r of inside) {
+  const roads = seen(map.roads).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+  const main = (r: Road) => r.kind === 'x' || r.kind === 'a' || r.kind === 'b'
+  for (const r of roads) {
     if (r.kind === 'f') continue
-    ctx.lineWidth = Math.max(WIDTH[r.kind] + 2.4, 2.6 * px)
+    ctx.strokeStyle = main(r) ? c.majorCasing : c.casing
+    ctx.lineWidth = Math.max(WIDTH[r.kind], px) + 2 * px
     ctx.stroke(r.path)
   }
-  for (const r of inside) {
-    const major = r.kind === 'x' || r.kind === 'a' || r.kind === 'b'
+  for (const r of roads) {
     if (r.kind === 'f') {
       if (k < 0.9) continue
       ctx.setLineDash([3, 3.2])
     }
-    ctx.strokeStyle = major ? c.major : c.road
+    ctx.strokeStyle = r.kind === 'f' ? c.path : main(r) ? c.major : c.road
     ctx.lineWidth = Math.max(WIDTH[r.kind], px)
     ctx.stroke(r.path)
     ctx.setLineDash([])
   }
-  if (k > 0.45) {
-    ctx.strokeStyle = c.centre
-    for (const r of inside) {
-      if (r.kind !== 'x' && r.kind !== 'a' && r.kind !== 'b') continue
-      ctx.lineWidth = Math.max(0.9, 0.8 * px)
-      ctx.stroke(r.path)
-    }
-  }
 
   if (style.buildings) {
-    for (const b of buildings) {
-      if (b.district < 0) continue
-      const roof = c.roofs[b.district]
-      const lift = Math.min(b.height, 60) * 0.16 + 1.2
-      ctx.fillStyle = 'rgba(10,20,34,.24)'
-      ctx.save(); ctx.translate(lift * 1.3, lift * 0.9); ctx.fill(b.path); ctx.restore()
-      ctx.fillStyle = roof.wall
-      ctx.fill(b.path)
-      if (k > 0.8) { ctx.save(); ctx.translate(0, -lift / 2); ctx.fill(b.path); ctx.restore() }
-      ctx.save()
-      ctx.translate(0, -lift)
-      ctx.fillStyle = roof.top
-      ctx.fill(b.path)
-      ctx.strokeStyle = roof.edge
-      ctx.lineWidth = Math.max(0.7, 0.9 * px)
-      ctx.stroke(b.path)
-      // An inner bevel, only where the roof is large enough to show it.
-      if (k > 1.1 && b.box[2] - b.box[0] > 16 && b.box[3] - b.box[1] > 16) {
-        ctx.clip(b.path)
-        ctx.strokeStyle = 'rgba(255,255,255,.28)'
-        ctx.lineWidth = 5
-        ctx.stroke(b.path)
-        ctx.strokeStyle = roof.edge
-        ctx.lineWidth = 0.8
-        ctx.stroke(b.path)
-      }
-      ctx.restore()
+    const buildings = seen(map.buildings)
+    fill(buildings, c.building)
+    if (k > 0.5) {
+      ctx.strokeStyle = c.buildingEdge
+      ctx.lineWidth = px
+      for (const b of buildings) ctx.stroke(b.path)
     }
   }
 
@@ -384,25 +296,21 @@ function paint(ctx: CanvasRenderingContext2D, map: Basemap, style: BasemapStyle,
     ctx.setLineDash([])
   }
 
-  // The data ends at the extent: let it fade into mist instead of stopping at a hard line.
-  const full: Box = [0, -(map.extent.getNorth() - map.extent.getSouth()) * map.metresPerDegree[1], (map.extent.getEast() - map.extent.getWest()) * map.metresPerDegree[0], 0]
-  const fade = 170
-  const edges: [number, number, number, number, Box][] = [
-    [full[0], 0, full[0] + fade, 0, [view[0], view[1], full[0] + fade, view[3]]], [full[2], 0, full[2] - fade, 0, [full[2] - fade, view[1], view[2], view[3]]],
-    [0, full[1], 0, full[1] + fade, [view[0], view[1], view[2], full[1] + fade]], [0, full[3], 0, full[3] - fade, [view[0], full[3] - fade, view[2], view[3]]],
-  ]
-  for (const [x1, y1, x2, y2, area] of edges) {
-    if (!overlaps(area, view)) continue
-    const mist = ctx.createLinearGradient(x1, y1, x2, y2)
-    mist.addColorStop(0.08, `rgba(${c.mist},1)`)
-    mist.addColorStop(1, `rgba(${c.mist},0)`)
-    ctx.fillStyle = mist
-    ctx.fillRect(area[0], area[1], area[2] - area[0], area[3] - area[1])
+  // The data ends at the extent: fade out instead of stopping at a hard line.
+  const [w, h] = [(map.extent.getEast() - map.extent.getWest()) * map.metresPerDegree[0], (map.extent.getNorth() - map.extent.getSouth()) * map.metresPerDegree[1]]
+  for (const [x, y, dx, dy] of [[0, 0, 1, 0], [w, 0, -1, 0], [0, -h, 0, 1], [0, 0, 0, -1]]) {
+    const fade = ctx.createLinearGradient(x + dx * 15, y + dy * 15, x + dx * 170, y + dy * 170)
+    fade.addColorStop(0, c.land)
+    fade.addColorStop(1, c.land + '00')
+    ctx.fillStyle = fade
+    ctx.fillRect(view[0], view[1], view[2] - view[0], view[3] - view[1])
   }
 
   ctx.strokeStyle = c.rim
-  ctx.lineWidth = Math.max(3, 1.6 * px)
+  ctx.lineWidth = 1.6 * px
+  ctx.setLineDash([7 * px, 5 * px])
   ctx.stroke(map.estate.path)
+  ctx.setLineDash([])
 
   const write = (text: string, x: number, y: number, angle: number, colour: string) => {
     ctx.save()
@@ -421,37 +329,13 @@ function paint(ctx: CanvasRenderingContext2D, map: Basemap, style: BasemapStyle,
   }
   const reach = 110 * px
   const near = (x: number, y: number) => x > view[0] - reach && x < view[2] + reach && y > view[1] - reach && y < view[3] + reach
-  if (style.names) for (const l of names) if (near(l.x, l.y)) write(l.text, l.x, l.y, l.angle, c.text)
+  if (style.names) for (const l of names) if (near(l.x, l.y)) write(l.text, l.x, l.y, l.angle, l.road ? c.roadText : c.text)
   if (style.lots && k > 1.6) {
     for (const l of map.lots) {
       const [x, y] = [(l.box[0] + l.box[2]) / 2, (l.box[1] + l.box[3]) / 2]
       if (near(x, y)) write(l.name!, x, y, 0, c.lot)
     }
   }
-}
-
-/** Dots on a fixed jittered grid, so that trees stay put across tiles and zoom levels. */
-function trees(ctx: CanvasRenderingContext2D, parks: Shape[], view: Box, colour: string) {
-  ctx.fillStyle = colour
-  ctx.globalAlpha = 0.55
-  const step = 13
-  for (const park of parks) {
-    const [x0, y0] = [Math.max(park.box[0], view[0]), Math.max(park.box[1], view[1])]
-    const [x1, y1] = [Math.min(park.box[2], view[2]), Math.min(park.box[3], view[3])]
-    ctx.beginPath()
-    for (let gx = Math.floor(x0 / step); gx <= x1 / step; gx++) {
-      for (let gy = Math.floor(y0 / step); gy <= y1 / step; gy++) {
-        const noise = Math.abs(Math.sin(gx * 127.1 + gy * 311.7) * 43758.5453) % 1
-        const [x, y] = [(gx + noise * 0.8) * step, (gy + ((noise * 7) % 1) * 0.8) * step]
-        if (noise < 0.75 && contains(park.points, x, y)) {
-          ctx.moveTo(x + 3, y)
-          ctx.arc(x, y, 2 + noise * 1.6, 0, 7)
-        }
-      }
-    }
-    ctx.fill()
-  }
-  ctx.globalAlpha = 1
 }
 
 export const districtColor = (index: number) => DISTRICT_COLORS[index % DISTRICT_COLORS.length]

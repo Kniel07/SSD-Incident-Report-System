@@ -32,6 +32,7 @@ class ReferenceController {
 
     private final CategoryRepository categories;
     private final ZoneRepository zones;
+    private final GuardCodeRepository guardCodes;
     private final EscalationMatrix escalation;
     private final AccessLog accessLog;
     private final AppProperties properties;
@@ -49,7 +50,13 @@ class ReferenceController {
         }
     }
 
-    record Reference(List<CategoryView> categories, List<ZoneView> zones, Map<Severity, List<String>> escalation,
+    record GuardCodeView(Long id, String name, boolean active) {
+        static GuardCodeView of(GuardCode g) {
+            return new GuardCodeView(g.getId(), g.getName(), g.isActive());
+        }
+    }
+
+    record Reference(List<CategoryView> categories, List<ZoneView> zones, List<GuardCodeView> guardCodes, Map<Severity, List<String>> escalation,
                      long maxSubmissionBytes, boolean mapEnabled, String baseUrl) {}
 
     record CategoryRequest(@NotBlank @Size(max = 80) String name,
@@ -62,6 +69,8 @@ class ReferenceController {
                        @DecimalMin("121.02") @DecimalMax("121.06") double longitude,
                        boolean active) {}
 
+    record GuardCodeRequest(@NotBlank @Size(max = 80) String name, boolean active) {}
+
     record GroupRequest(@NotBlank @Size(max = 500)
                         @Pattern(regexp = "[^\\s,@]+@[^\\s,@]+(\\s*,\\s*[^\\s,@]+@[^\\s,@]+)*",
                                 message = "Enter one or more e-mail addresses separated by commas") String emails) {}
@@ -72,6 +81,7 @@ class ReferenceController {
         return new Reference(
                 categories.findAllByOrderBySortOrder().stream().map(CategoryView::of).toList(),
                 zones.findAllByOrderBySortOrder().stream().map(ZoneView::of).toList(),
+                guardCodes.findAllByOrderBySortOrder().stream().map(GuardCodeView::of).toList(),
                 escalation.groupNamesBySeverity(),
                 properties.storage().maxSubmissionBytes(), properties.map().enabled(), properties.baseUrl());
     }
@@ -110,6 +120,22 @@ class ReferenceController {
         return save(zones.findById(id).orElseThrow(() -> ApiException.notFound("The location")), body, user);
     }
 
+    @PostMapping("/guard-codes")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize(OWNERS)
+    public GuardCodeView addGuardCode(@Valid @RequestBody GuardCodeRequest body, @AuthenticationPrincipal CurrentUser user) {
+        GuardCode code = new GuardCode();
+        code.setSortOrder((int) guardCodes.count() + 1);
+        return save(code, body, user);
+    }
+
+    @PutMapping("/guard-codes/{id}")
+    @PreAuthorize(OWNERS)
+    public GuardCodeView updateGuardCode(@PathVariable Long id, @Valid @RequestBody GuardCodeRequest body,
+                                         @AuthenticationPrincipal CurrentUser user) {
+        return save(guardCodes.findById(id).orElseThrow(() -> ApiException.notFound("The code name")), body, user);
+    }
+
     @GetMapping("/notification-groups")
     @PreAuthorize(OWNERS)
     public List<EscalationMatrix.Group> groups() {
@@ -143,6 +169,14 @@ class ReferenceController {
         categories.saveAndFlush(category);
         accessLog.record(user.username(), "CATEGORY_CHANGED", category.getName() + " active=" + category.isActive());
         return CategoryView.of(category);
+    }
+
+    private GuardCodeView save(GuardCode code, GuardCodeRequest body, CurrentUser user) {
+        code.setName(body.name().trim());
+        code.setActive(body.active());
+        guardCodes.saveAndFlush(code);
+        accessLog.record(user.username(), "GUARD_CODE_CHANGED", code.getName() + " active=" + code.isActive());
+        return GuardCodeView.of(code);
     }
 
     private ZoneView save(Zone zone, ZoneRequest body, CurrentUser user) {

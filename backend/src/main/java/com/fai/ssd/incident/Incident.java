@@ -31,11 +31,10 @@ public class Incident {
     @Enumerated(EnumType.STRING)
     private Severity severity;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    private Zone postZone;
+    /** Copied from the list at submission, so later changes to the list leave old reports as they were. */
+    private String guardCode;
     private String dutyGuardName;
     private String employer;
-    private String contact;
     private String callerName;
     private String callerDepartment;
 

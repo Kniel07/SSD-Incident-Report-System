@@ -28,8 +28,7 @@ export function Report() {
   }
   const [key, setKey] = useState(newKey)
   const [pin, setPin] = useState<Pin | null>(start)
-  const [exact, setExact] = useState(!hotline)
-  const [postZone, setPostZone] = useState('')
+  const [exact, setExact] = useState(false)
   const [zone, setZone] = useState('')
   const [category, setCategory] = useState('')
   const [status, setStatus] = useState<IncidentStatus>('OPEN')
@@ -65,7 +64,7 @@ export function Report() {
     }
   }
   const another = () => {
-    setKey(newKey()); setPin(null); setPostZone(''); setZone(''); setCategory(''); setStatus('OPEN'); setLate(false); setFiles([]); setReceipt(null)
+    setKey(newKey()); setPin(null); setExact(false); setZone(''); setCategory(''); setStatus('OPEN'); setLate(false); setFiles([]); setReceipt(null)
   }
 
   if (receipt) {
@@ -95,40 +94,39 @@ export function Report() {
 
       <form onSubmit={submit} className="space-y-5">
         {hotline && <Section title="Caller">
-          <Field label="Caller name" required error={fields.callerName}><input name="callerName" className="input" required maxLength={120} /></Field>
-          <Field label="Department"><input name="callerDepartment" className="input" maxLength={120} placeholder="Facilities, organic staff" /></Field>
+          <Field label="Caller name" hint="Full name of the person who called" required error={fields.callerName}><input name="callerName" className="input" required maxLength={120} /></Field>
+          <Field label="Department" hint="Caller's office or unit, e.g. Facilities"><input name="callerDepartment" className="input" maxLength={120} /></Field>
         </Section>}
-        <Section title={hotline ? 'Verifying guard' : 'Your post'}>
-          <Field label="Guard post" required error={fields.postZoneId}><select name="postZoneId" className="input" required value={postZone} onChange={(e) => { setPostZone(e.target.value); if (!pin && !zone) setZone(e.target.value) }}><option value="">Choose…</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></Field>
-          <Field label="Duty guard name" required error={fields.dutyGuardName}><input name="dutyGuardName" className="input" required maxLength={120} defaultValue={hotline ? '' : user.displayName} /></Field>
-          <Field label="Agency"><input name="employer" className="input" maxLength={120} defaultValue={user.employer ?? ''} /></Field>
-          <Field label="Contact for clarification"><input name="contact" className="input" maxLength={120} placeholder="Radio call sign or number" /></Field>
+        <Section title={hotline ? 'Verifying guard' : 'Roving guard'}>
+          <Field label="Code name" hint={hotline ? 'Radio code name of the guard who confirmed it' : 'Your radio code name for this shift'} required error={fields.guardCodeId}><select name="guardCodeId" className="input" required defaultValue=""><option value="">Choose…</option>{reference.guardCodes.filter((g) => g.active).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></Field>
+          <Field label="Duty guard name" hint="Full name of the guard on duty" required error={fields.dutyGuardName}><input name="dutyGuardName" className="input" required maxLength={120} defaultValue={hotline ? '' : user.displayName} /></Field>
+          {hotline
+            ? <Field label="Agency" hint="Security agency of the guard"><input name="employer" className="input" maxLength={120} /></Field>
+            : <Field label="Agency" hint="Set in your account"><input className="input bg-slate-100 text-slate-700" readOnly value={user.employer ?? 'Not set. Ask the administrator.'} /></Field>}
         </Section>
 
         <Section title="What happened">
-          <Field label="Category" required error={fields.categoryId}><select name="categoryId" className="input" required value={category} onChange={(e) => setCategory(e.target.value)}><option value="">Choose…</option>{reference.categories.filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-          <Field label="Subcategory"><select key={category} name="subcategory" className="input" disabled={!category}><option value="">Not sure</option>{reference.categories.find((c) => String(c.id) === category)?.subcategories.map((s) => <option key={s}>{s}</option>)}</select></Field>
-          <div>
-            <Field label="Date and time it happened" required error={fields.occurredAt}><input name="occurredAt" type="datetime-local" className="input" required defaultValue={toLocalInput(new Date())} max={toLocalInput(new Date(Date.now() + 300_000))} /></Field>
-            <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="occurredApproximate" className="size-4 accent-teal-700" />Time is approximate</label>
-          </div>
-          <div className="sm:col-span-2"><Field label="Description" required hint="State facts. Write “not known” instead of guessing." error={fields.description}><textarea name="description" className="input" rows={4} required maxLength={4000} /></Field></div>
+          <Field label="Category" hint="Type of incident; choose the closest match" required error={fields.categoryId}><select name="categoryId" className="input" required value={category} onChange={(e) => setCategory(e.target.value)}><option value="">Choose…</option>{reference.categories.filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+          {hotline && <Field label="Subcategory" hint="More specific type, if known"><select key={category} name="subcategory" className="input" disabled={!category}><option value="">Not sure</option>{reference.categories.find((c) => String(c.id) === category)?.subcategories.map((s) => <option key={s}>{s}</option>)}</select></Field>}
+          <Field label="Date and time it happened" hint="When it happened, not when you report it" required error={fields.occurredAt}><input name="occurredAt" type="datetime-local" className="input" required defaultValue={toLocalInput(new Date())} max={toLocalInput(new Date(Date.now() + 300_000))} /></Field>
+          <label className="-mt-2 sm:col-start-2 flex items-center gap-2 text-sm"><input type="checkbox" name="occurredApproximate" className="size-4 accent-teal-700" />Time is approximate</label>
+          <div className="sm:col-span-2"><Field label="Description" required hint="What happened, in order. State facts; write “not known” instead of guessing" error={fields.description}><textarea name="description" className="input" rows={4} required maxLength={4000} /></Field></div>
         </Section>
 
-        <Section title="Where">
-          <div className="sm:col-span-2"><LocationPicker resolveInitial pin={pin} onChange={(p, z) => { setPin(p); if (p) setExact(!hotline || p.source === 'DEVICE_GPS'); if (z) setZone(String(z.id)) }} />
-            {pin && <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-teal-700" checked={!exact} onChange={(e) => setExact(!e.target.checked)} />The pin is approximate</label>}</div>
-          <Field label="District" required error={fields.zoneId}><select name="zoneId" className="input" required value={zone} onChange={(e) => setZone(e.target.value)}><option value="">Choose…</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></Field>
-          <Field label="Landmark, gate or corner" required error={fields.locationText}><input name="locationText" className="input" required maxLength={300} /></Field>
+        <Section title="Location Details">
+          {hotline && <div className="sm:col-span-2"><LocationPicker resolveInitial pin={pin} onChange={(p, z) => { setPin(p); if (z) setZone(String(z.id)) }} />
+            {pin && <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-teal-700" checked={!exact} onChange={(e) => setExact(!e.target.checked)} />The pin is approximate</label>}</div>}
+          <Field label="District" hint="Area of Filinvest City where it happened" required error={fields.zoneId}><select name="zoneId" className="input" required value={zone} onChange={(e) => setZone(e.target.value)}><option value="">Choose…</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></Field>
+          <Field label="Landmark, gate or corner" hint="Nearest building, gate, corner or floor" required error={fields.locationText}><input name="locationText" className="input" required maxLength={300} /></Field>
         </Section>
 
         <Section title="People and response">
-          {[['suspect', 'Suspect', 'Description, or not known'], ['victim', 'Victim', 'Name, or not applicable'], ['witness', 'Witness', 'Name, or none'], ['responders', 'Responders', 'Roving unit, medics']].map(([name, label, hint]) => (
-            <Field key={name} label={label}><input name={name} className="input" maxLength={500} placeholder={hint} /></Field>
+          {[['suspect', 'Suspect', 'Suspect name; if not available, suspect description'], ['victim', 'Victim', 'Victim name; if none, write not applicable'], ['witness', 'Witness', 'Witness name; if none, write none'], ['responders', 'Responders', 'Who responded, e.g. roving unit, medics, fire brigade']].map(([name, label, hint]) => (
+            <Field key={name} label={label} hint={hint}><input name={name} className="input" maxLength={500} /></Field>
           ))}
-          <div className="sm:col-span-2"><Field label="Action taken" required error={fields.actionTaken}><textarea name="actionTaken" className="input" rows={2} required maxLength={2000} /></Field></div>
+          <div className="sm:col-span-2"><Field label="Action taken" hint="What you did at the scene, and who was informed" required error={fields.actionTaken}><textarea name="actionTaken" className="input" rows={2} required maxLength={2000} /></Field></div>
           <fieldset className="sm:col-span-2">
-            <legend className="mb-1.5 text-sm font-semibold text-slate-700">Current status</legend>
+            <legend className="mb-1.5 text-sm font-semibold text-slate-700">Current status<span className="block text-xs font-normal text-slate-600">(Situation right now, as you leave the scene)</span></legend>
             <div className="flex flex-wrap gap-2">{STATUSES.map((s) => (
               <label key={s} className={`cursor-pointer rounded-xl border px-3 py-2 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-teal ${status === s ? 'border-navy bg-navy text-white' : 'border-slate-300 bg-white text-slate-700'}`}><input type="radio" name="statusChoice" className="sr-only" checked={status === s} onChange={() => setStatus(s)} />{statusLabel[s]}</label>
             ))}</div>
@@ -137,9 +135,10 @@ export function Report() {
 
         <Section title="Photos and files">
           <div className="sm:col-span-2 space-y-3">
+            <p className="-mt-2 text-xs text-slate-600">(Clear photos or video of the scene, damage or items involved)</p>
             <FilePicker files={files} onChange={setFiles} maxBytes={reference.maxSubmissionBytes} />
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-teal-700" checked={late} onChange={(e) => setLate(e.target.checked)} />This is a late entry (system or signal was down)</label>
-            {late && <Field label="Why was it entered late?" required><input name="lateEntryReason" className="input" required maxLength={500} /></Field>}
+            {late && <Field label="Why was it entered late?" hint="Reason for the delay, e.g. no signal" required><input name="lateEntryReason" className="input" required maxLength={500} /></Field>}
           </div>
         </Section>
 

@@ -15,8 +15,9 @@ export interface User {
 }
 export interface Category { id: number; name: string; icon: string; color: string; active: boolean; subcategories: string[] }
 export interface Zone { id: number; name: string; latitude: number; longitude: number; active: boolean }
+export interface GuardCode { id: number; name: string; active: boolean }
 export interface Reference {
-  categories: Category[]; zones: Zone[]; escalation: Record<Severity, string[]>
+  categories: Category[]; zones: Zone[]; guardCodes: GuardCode[]; escalation: Record<Severity, string[]>
   maxSubmissionBytes: number; mapEnabled: boolean; baseUrl: string
 }
 export interface Summary {
@@ -39,7 +40,7 @@ export interface CaseAlert {
   createdAt: string; sentAt: string | null; ackDueAt: string | null; acknowledgedAt: string | null; acknowledgedBy: string | null
 }
 export interface Case {
-  summary: Summary; subcategory: string | null; post: string; employer: string | null; contact: string | null
+  summary: Summary; subcategory: string | null; guardCode: string; employer: string | null
   callerName: string | null; callerDepartment: string | null; occurredApproximate: boolean; zoneId: number
   latitude: number | null; longitude: number | null
   locationConfidence: 'EXACT' | 'APPROXIMATE' | 'DISTRICT_ONLY'; locationSource: 'MAP_PIN' | 'DEVICE_GPS' | 'DISTRICT'

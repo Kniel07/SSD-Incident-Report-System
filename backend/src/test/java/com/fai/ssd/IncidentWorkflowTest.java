@@ -3,7 +3,9 @@ package com.fai.ssd;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.time.Instant;
@@ -69,6 +71,37 @@ class IncidentWorkflowTest extends ApiTestBase {
             as("comcen1", get("/api/incidents/" + submitAndApprove(tier.getKey())))
                     .andExpect(jsonPath("$.alerts", hasSize(tier.getValue())));
         }
+    }
+
+    @Test
+    void comcenCompletesPinAndSubcategoryAtApproval() throws Exception {
+        Map<String, Object> report = report();
+        report.putAll(Map.of("locationConfidence", "DISTRICT_ONLY", "locationSource", "DISTRICT", "employer", "Typed Agency"));
+        report.remove("latitude");
+        report.remove("longitude");
+        String icn = icnOf(sendForm("guard1", "/api/incidents", report));
+        String approve = "/api/incidents/" + icn + "/approve";
+        send("comcen1", approve, Map.of("severity", "LOW", "subcategory", "Collision")).andExpect(status().isBadRequest());
+        send("comcen1", approve, Map.of("severity", "LOW", "subcategory", "Shoplifting", "zoneId", 6,
+                "latitude", 14.417, "longitude", 121.0407, "pinApproximate", true))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.guardCode").value("Rover 1"))
+                .andExpect(jsonPath("$.employer", not("Typed Agency")))
+                .andExpect(jsonPath("$.subcategory").value("Shoplifting"))
+                .andExpect(jsonPath("$.zoneId").value(6))
+                .andExpect(jsonPath("$.latitude").value(14.417))
+                .andExpect(jsonPath("$.locationConfidence").value("APPROXIMATE"))
+                .andExpect(jsonPath("$.events[*].field", hasItems("Subcategory", "District", "Map pin")));
+    }
+
+    @Test
+    void renamedCodeNamesDoNotRewriteOldReports() throws Exception {
+        String icn = submit("guard1");
+        as("ssd1", put("/api/reference/guard-codes/1").with(csrf()).contentType("application/json")
+                .content("{\"name\":\"Falcon\",\"active\":true}")).andExpect(status().isOk());
+        as("comcen1", get("/api/incidents/" + icn)).andExpect(jsonPath("$.guardCode").value("Rover 1"));
+        as("ssd1", put("/api/reference/guard-codes/1").with(csrf()).contentType("application/json")
+                .content("{\"name\":\"Rover 1\",\"active\":true}")).andExpect(status().isOk());
     }
 
     @Test

@@ -17,7 +17,8 @@ async function signIn(browser: Browser, username: string, options = {}, password
 }
 
 async function fillReport(page: Page, place: string) {
-  await page.getByLabel('Guard post').selectOption({ label: 'Festival Mall Perimeter' })
+  await page.getByLabel('Code name').selectOption({ label: 'Rover 3' })
+  await page.getByLabel('District').selectOption({ label: 'Festival Mall Perimeter' })
   await page.getByLabel('Category', { exact: false }).first().selectOption({ label: 'Theft / Pilferage' })
   await page.getByLabel('Description').fill('Motorcycle helmet taken from a parked unit.')
   await page.getByLabel('Landmark, gate or corner').fill(place)
@@ -30,9 +31,11 @@ test('a report goes from the guard through verification to closure', async ({ br
   const guard = await signIn(browser, 'guard', phone)
   await expect(guard.getByText('Severity')).toHaveCount(0)
   await fillReport(guard, place)
-  await guard.locator('.leaflet-container').scrollIntoViewIfNeeded()
-  await guard.locator('.leaflet-container').click()
-  await expect(guard.getByLabel('The pin is approximate')).toBeVisible()
+  // Guards neither pin, classify further nor edit their agency; ComCen completes the report.
+  await expect(guard.locator('.leaflet-container')).toHaveCount(0)
+  await expect(guard.getByLabel('Subcategory')).toHaveCount(0)
+  await expect(guard.getByLabel('Agency')).toHaveValue('Mahugani Security Agency')
+  await expect(guard.getByLabel('Agency')).not.toBeEditable()
   await guard.locator('input[type=file]').first().setInputFiles(photo)
   await guard.getByRole('button', { name: 'Submit to ComCen' }).click()
   await expect(guard.getByText('Report received by ComCen')).toBeVisible()
@@ -52,6 +55,9 @@ test('a report goes from the guard through verification to closure', async ({ br
 
   await comcen.reload()
   await expect(comcen.getByRole('button', { name: 'Approve and escalate' })).toBeDisabled()
+  await comcen.locator('.leaflet-container').click()
+  await expect(comcen.getByText(/^Pin is in/)).toBeVisible()
+  await comcen.getByLabel('Subcategory').selectOption('Theft from vehicle')
   await comcen.getByText('High', { exact: true }).click()
   await expect(comcen.getByText('Approval alerts')).toContainText('GM')
   await comcen.getByRole('button', { name: 'Approve and escalate' }).click()
@@ -71,6 +77,8 @@ test('a report goes from the guard through verification to closure', async ({ br
   await expect(ssd.getByText('CCTV copy requested.')).toBeVisible()
 
   await ssd.goto(`/database/${icn}`)
+  await expect(ssd.getByRole('heading', { name: /Theft from vehicle/ })).toBeVisible()
+  await expect(ssd.getByText('SG R. Mendoza, Rover 3')).toBeVisible()
   await ssd.getByRole('button', { name: 'Update status' }).click()
   const dialog = ssd.getByRole('dialog')
   await dialog.getByLabel('New status').selectOption('RESOLVED')

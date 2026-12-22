@@ -17,10 +17,9 @@ final class IncidentRequests {
             @NotNull Channel channel,
             @NotNull(message = REQUIRED) Long categoryId,
             @Size(max = 80) String subcategory,
-            @NotNull(message = REQUIRED) Long postZoneId,
+            @NotNull(message = REQUIRED) Long guardCodeId,
             @NotBlank(message = REQUIRED) @Size(max = 120) String dutyGuardName,
             @Size(max = 120) String employer,
-            @Size(max = 120) String contact,
             @Size(max = 120) String callerName,
             @Size(max = 120) String callerDepartment,
             @NotNull(message = REQUIRED) Instant occurredAt,
@@ -40,7 +39,12 @@ final class IncidentRequests {
             @NotNull(message = REQUIRED) IncidentStatus status,
             @Size(max = 500) String lateEntryReason) {}
 
-    record Approval(@NotNull(message = "Select a severity level") Severity severity, @Size(max = 2000) String remarks) {}
+    /** ComCen completes what guards are not asked for: subcategory and map pin. Null parts leave the report as is. */
+    record Approval(@NotNull(message = "Select a severity level") Severity severity, @Size(max = 2000) String remarks,
+                    @Size(max = 80) String subcategory, Long zoneId,
+                    @DecimalMin("14.40") @DecimalMax("14.44") Double latitude,
+                    @DecimalMin("121.02") @DecimalMax("121.06") Double longitude,
+                    Boolean pinApproximate) {}
 
     record Alert(@NotNull Severity severity) {}
 

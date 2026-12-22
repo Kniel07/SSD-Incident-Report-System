@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { api, errorText } from '../lib/api'
 import { roleLabel, stamp } from '../lib/format'
 import { useSignedIn } from '../lib/session'
-import type { Category, Role, User, Zone } from '../lib/types'
+import type { Category, GuardCode, Role, User, Zone } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { Empty, ErrorNote, Field, Icon, Modal, PageHeader, useToast } from '../ui'
 
@@ -16,7 +16,7 @@ export function Admin() {
   const [tab, setTab] = useState(isAdmin ? 'Accounts' : 'Categories')
   const accounts = useApi<Account[]>(isAdmin ? '/api/admin/users' : null)
   const groups = useApi<Group[]>('/api/reference/notification-groups')
-  const [edit, setEdit] = useState<{ kind: 'account'; item?: Account } | { kind: 'category'; item?: Category } | { kind: 'zone'; item?: Zone } | { kind: 'group'; item: Group } | null>(null)
+  const [edit, setEdit] = useState<{ kind: 'account'; item?: Account } | { kind: 'category'; item?: Category } | { kind: 'zone'; item?: Zone } | { kind: 'code'; item?: GuardCode } | { kind: 'group'; item: Group } | null>(null)
   const saved = () => { setEdit(null); refresh(); accounts.reload(); groups.reload() }
   const row = (key: string | number, title: ReactNode, detail: ReactNode, active: boolean, open: () => void) => (
     <li key={key}><button onClick={open} className="flex w-full items-center gap-4 px-5 py-3.5 text-left hover:bg-slate-50"><span className={`min-w-0 flex-1 ${active ? '' : 'opacity-50'}`}><b className="block text-navy">{title}</b><span className="block truncate text-sm text-slate-600">{detail}</span></span>{!active && <span className="text-sm text-slate-600">Inactive</span>}<Icon name="fa-pen" className="text-slate-400" /></button></li>
@@ -26,13 +26,15 @@ export function Admin() {
       <PageHeader title="Administration">
         {tab === 'Accounts' && <button className="btn-primary" onClick={() => setEdit({ kind: 'account' })}><Icon name="fa-plus" />New account</button>}
         {tab === 'Categories' && <button className="btn-primary" onClick={() => setEdit({ kind: 'category' })}><Icon name="fa-plus" />New category</button>}
+        {tab === 'Guard code names' && <button className="btn-primary" onClick={() => setEdit({ kind: 'code' })}><Icon name="fa-plus" />New code name</button>}
         {tab === 'Locations' && <button className="btn-primary" onClick={() => setEdit({ kind: 'zone' })}><Icon name="fa-plus" />New location</button>}
       </PageHeader>
-      <div className="mb-3 flex gap-1 overflow-x-auto">{[...(isAdmin ? ['Accounts'] : []), 'Categories', 'Locations', 'Alert recipients'].map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${tab === t ? 'bg-navy text-white' : 'text-slate-700 hover:bg-slate-200'}`}>{t}</button>)}</div>
+      <div className="mb-3 flex gap-1 overflow-x-auto">{[...(isAdmin ? ['Accounts'] : []), 'Categories', 'Guard code names', 'Locations', 'Alert recipients'].map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${tab === t ? 'bg-navy text-white' : 'text-slate-700 hover:bg-slate-200'}`}>{t}</button>)}</div>
       <ErrorNote>{accounts.error ?? groups.error}</ErrorNote>
       <ul className="card divide-y divide-slate-100 overflow-hidden">
         {tab === 'Accounts' && accounts.data?.map((a) => row(a.id, a.displayName, `${a.username}, ${roleLabel[a.role]}${a.caseAccess ? ', case access' : ''}`, a.enabled, () => setEdit({ kind: 'account', item: a })))}
         {tab === 'Categories' && reference.categories.map((c) => row(c.id, <><Icon name={c.icon} className="mr-2" />{c.name}</>, c.subcategories.join(', ') || 'No subcategories', c.active, () => setEdit({ kind: 'category', item: c })))}
+        {tab === 'Guard code names' && reference.guardCodes.map((g) => row(g.id, g.name, 'Roving guard', g.active, () => setEdit({ kind: 'code', item: g })))}
         {tab === 'Locations' && reference.zones.map((z) => row(z.id, z.name, `${z.latitude.toFixed(4)}, ${z.longitude.toFixed(4)}`, z.active, () => setEdit({ kind: 'zone', item: z })))}
         {tab === 'Alert recipients' && groups.data?.map((g) => row(g.code, g.name, g.emails, true, () => setEdit({ kind: 'group', item: g })))}
       </ul>
@@ -41,7 +43,7 @@ export function Admin() {
         <Field label="Username" required><input name="username" className="input" required readOnly={!!edit.item} defaultValue={edit.item?.username} pattern="[A-Za-z0-9._\-]{3,60}" /></Field>
         <Field label="Full name" required><input name="displayName" className="input" required defaultValue={edit.item?.displayName} /></Field>
         <Field label="Role" required><select name="role" className="input" defaultValue={edit.item?.role ?? 'GUARD'}>{(Object.keys(roleLabel) as Role[]).map((r) => <option key={r} value={r}>{roleLabel[r]}</option>)}</select></Field>
-        <Field label="Employer or agency"><input name="employer" className="input" defaultValue={edit.item?.employer ?? ''} /></Field>
+        <Field label="Employer or agency" hint="Shown on the guard's reports, who cannot change it"><input name="employer" className="input" defaultValue={edit.item?.employer ?? ''} /></Field>
         <Field label="Receives alerts as"><select name="notificationGroup" className="input" defaultValue={edit.item?.notificationGroup ?? ''}><option value="">No alerts</option>{groups.data?.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}</select></Field>
         <Field label={edit.item ? 'Reset password' : 'Temporary password'} required={!edit.item} hint="At least 10 characters. The user must change it at the next sign-in."><input name="temporaryPassword" className="input" minLength={10} maxLength={72} required={!edit.item} autoComplete="off" /></Field>
         <Toggle name="caseAccess" on={edit.item?.caseAccess ?? false} label="May open case details and exact map locations (management and audit roles only)" />
@@ -54,6 +56,10 @@ export function Admin() {
         <Field label="Icon colour"><input name="color" type="color" className="h-10 w-20" defaultValue={edit.item?.color ?? '#0D9488'} /></Field>
         <Field label="Subcategories" hint="One per line"><textarea name="subcategories" rows={4} className="input" defaultValue={edit.item?.subcategories.join('\n')} /></Field>
         <Toggle name="active" on={edit.item?.active ?? true} label="Offer this category on new reports" />
+      </Editor>}
+      {edit?.kind === 'code' && <Editor title={edit.item ? 'Edit code name' : 'New code name'} path="/api/reference/guard-codes" id={edit.item?.id} onClose={() => setEdit(null)} onSaved={saved} read={(f) => ({ name: f.get('name'), active: f.has('active') })}>
+        <Field label="Code name" required hint="As used on the radio. Reports already filed keep the old name"><input name="name" className="input" required maxLength={80} defaultValue={edit.item?.name} /></Field>
+        <Toggle name="active" on={edit.item?.active ?? true} label="Offer this code name on new reports" />
       </Editor>}
       {edit?.kind === 'zone' && <Editor title={edit.item ? 'Edit location' : 'New location'} path="/api/reference/zones" id={edit.item?.id} onClose={() => setEdit(null)} onSaved={saved}
         read={(f) => ({ name: f.get('name'), latitude: Number(f.get('latitude')), longitude: Number(f.get('longitude')), active: f.has('active') })}>

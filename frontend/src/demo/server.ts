@@ -2,7 +2,7 @@ import rows from '../../../backend/src/main/resources/demo-incidents.csv?raw'
 import { ApiError } from '../lib/api'
 import { demoFiles } from '../lib/demo'
 import { manilaDate } from '../lib/format'
-import type { Case, CaseAlert, CaseEvent, CaseFile, Category, EventType, IncidentStatus, Role, Severity, Shift, Summary, Trigger, User, Zone } from '../lib/types'
+import type { Case, CaseAlert, CaseEvent, CaseFile, Category, EventType, GuardCode, IncidentStatus, Role, Severity, Shift, Summary, Trigger, User, Zone } from '../lib/types'
 
 /**
  * A stand-in for the Spring Boot API, for the public demonstration only. It follows the same roles and rules as
@@ -18,11 +18,12 @@ type Stored = Omit<Case, 'summary' | 'reviewed' | 'possibleDuplicates' | 'events
   & { categoryId: number; submittedBy: number; events: Entry[]; alerts: Alert[]; reviewedBy: number[] }
 interface Group { code: string; name: string; emails: string }
 interface State {
-  user: number | null; nextId: number; accounts: Account[]; categories: Category[]; zones: Zone[]; groups: Group[]
+  user: number | null; nextId: number; accounts: Account[]; categories: Category[]; zones: Zone[]; guardCodes: GuardCode[]; groups: Group[]
   incidents: Stored[]; log: { id: number; at: string; username: string; action: string; target: string | null; ip: string | null }[]
 }
 
-const STORE = 'ssd-demo-state'
+const STORE = 'ssd-demo-state-2'
+const AGENCY = 'Mahugani Security Agency'
 const LIMIT = 1024 ** 3
 const TIERS: Record<Severity, number> = { LOW: 1, MEDIUM: 2, HIGH: 4, CRITICAL: 5 }
 const ACK_MINUTES: Record<Severity, number | null> = { LOW: null, MEDIUM: 60, HIGH: 15, CRITICAL: 5 }
@@ -47,7 +48,7 @@ function seed(): State {
   const s: State = {
     user: null, nextId: 1000, incidents: [], log: [],
     accounts: [
-      account(1, 'guard', 'SG R. Mendoza', 'GUARD', null, false, 'Partner Security Agency'), account(2, 'comcen', 'ComCen Operator 1', 'COMCEN'),
+      account(1, 'guard', 'SG R. Mendoza', 'GUARD', null, false, AGENCY), account(2, 'comcen', 'ComCen Operator 1', 'COMCEN'),
       account(3, 'ssd', 'FAI-SSD Supervisor', 'SSD', 'SUPERVISOR'), account(4, 'manager', 'FAI-SSD Manager', 'SSD', 'MANAGER'),
       account(5, 'gm', 'Filinvest City GM', 'MANAGEMENT', 'FC_GM', true), account(6, 'executive', 'Executive Viewer', 'MANAGEMENT'),
       account(7, 'dpo', 'Data Privacy Officer', 'AUDITOR'), account(8, 'admin', 'IT Administrator', 'ADMIN'),
@@ -61,6 +62,7 @@ function seed(): State {
       category(6, 'Property Damage', 'fa-hammer', '#64748B', ['Estate infrastructure', 'Vandalism']),
       category(7, 'Disturbance / Altercation', 'fa-users-slash', '#9333EA', ['Verbal altercation', 'Physical altercation']),
     ],
+    guardCodes: Array.from({ length: 8 }, (_, i) => ({ id: i + 1, name: `Rover ${i + 1}`, active: true })),
     zones: [
       zone(1, 'Northgate Cyberzone', 14.4248, 121.039), zone(2, 'Civic Drive / Westgate', 14.4222, 121.035), zone(3, 'Spectrum Midway', 14.4176, 121.0367),
       zone(4, 'Palm Promenade', 14.4162, 121.0331), zone(5, 'Corporate Woods', 14.4108, 121.0385), zone(6, 'Festival Mall Perimeter', 14.417, 121.0407),
@@ -84,8 +86,8 @@ function seed(): State {
     const zoneId = s.zones.find((z) => z.name === r[4])!.id
     const i: Stored = {
       icn: `ICN-${year}-${String(counters.get(year)).padStart(4, '0')}`, recordStatus, status, channel: hotline ? 'COMCEN_HOTLINE' : 'FIELD_PATROL',
-      categoryId: s.categories.find((c) => c.name === r[2])!.id, subcategory: r[3], severity, zoneId, post: r[4], locationText: r[7], dutyGuardName: r[14],
-      employer: 'Partner Security Agency', contact: null, callerName: hotline ? 'Estate Facilities caller' : null, callerDepartment: hotline ? 'Facilities' : null,
+      categoryId: s.categories.find((c) => c.name === r[2])!.id, subcategory: r[3], severity, zoneId, guardCode: `Rover ${([...r[14]].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 8) + 1}`, locationText: r[7], dutyGuardName: r[14],
+      employer: AGENCY, callerName: hotline ? 'Estate Facilities caller' : null, callerDepartment: hotline ? 'Facilities' : null,
       occurredAt: iso(occurred), occurredApproximate: false, submittedAt, updatedAt: submittedAt, submittedBy: hotline ? comcen.id : guard.id,
       latitude: +r[5], longitude: +r[6], locationConfidence: hotline ? 'APPROXIMATE' : 'EXACT', locationSource: 'MAP_PIN',
       description: r[8], actionTaken: r[9], suspect: 'Not known', victim: 'Not known', witness: 'Not known', responders: 'Roving patrol',
@@ -99,6 +101,8 @@ function seed(): State {
         files: photo ? [{ id: s.nextId++, name: `${photo.replace(' ', '_')}.jpg`, contentType: 'image/jpeg', sizeBytes: 30_000, sha256: 'sample image', uploadedAt: iso(at), custodian: by.displayName, content: null, sample: photo }] : [],
       })
     }
+    // Field reports reach ComCen without a pin or subcategory.
+    if (!severity && !hotline) Object.assign(i, { subcategory: null, latitude: null, longitude: null, locationConfidence: 'DISTRICT_ONLY', locationSource: 'DISTRICT' })
     s.incidents.push(i)
     add('SUBMITTED', Date.parse(submittedAt), hotline ? comcen : guard, { to: 'OPEN' }, 'Scene photo')
     if (recordStatus === 'PENDING_CLARIFICATION') {
@@ -307,7 +311,7 @@ async function submit(b: Body, files: File[], u: Account) {
   const uploads = await store(files, icn, u, category.color)
   const i: Stored = {
     icn, recordStatus: 'REPORTED', status: b.status, channel: hotline ? 'COMCEN_HOTLINE' : 'FIELD_PATROL', categoryId: category.id, subcategory: orNull(b.subcategory), severity: null,
-    zoneId: +b.zoneId, post: state.zones.find((z) => z.id === +b.postZoneId)!.name, locationText: text(b.locationText), dutyGuardName: text(b.dutyGuardName), employer: orNull(b.employer), contact: orNull(b.contact),
+    zoneId: +b.zoneId, guardCode: state.guardCodes.find((g) => g.id === +b.guardCodeId)?.name ?? refuse(400, 'Choose a code name from the list.'), locationText: text(b.locationText), dutyGuardName: text(b.dutyGuardName), employer: hotline ? orNull(b.employer) : u.employer,
     callerName: hotline ? text(b.callerName) : null, callerDepartment: hotline ? orNull(b.callerDepartment) : null, occurredAt: b.occurredAt, occurredApproximate: !!b.occurredApproximate, submittedAt: now, updatedAt: now, submittedBy: u.id,
     latitude: pinned ? b.latitude : null, longitude: pinned ? b.longitude : null, locationConfidence: pinned ? b.locationConfidence : 'DISTRICT_ONLY', locationSource: pinned ? b.locationSource : 'DISTRICT',
     description: text(b.description), suspect: known(b.suspect), victim: known(b.victim), witness: known(b.witness), responders: known(b.responders), actionTaken: text(b.actionTaken), lateEntryReason: orNull(b.lateEntryReason),
@@ -320,6 +324,11 @@ async function submit(b: Body, files: File[], u: Account) {
 
 function correct(i: Stored, b: Body, u: Account) {
   if (i.recordStatus === 'CLOSED' || i.recordStatus === 'DUPLICATE') refuse(409, 'Reopen the record before correcting it.')
+  if (!applyChanges(i, b, u)) refuse(400, 'Nothing was changed.')
+}
+
+/** Logs one event per real change, with the old value, and returns their number. */
+function applyChanges(i: Stored, b: Body, u: Account) {
   const before = i.events.length
   const change = (field: string, from: string | null, to: unknown, assign: () => void) => {
     if (!text(to) || from === to) return
@@ -339,12 +348,12 @@ function correct(i: Stored, b: Body, u: Account) {
   }
   if (b.latitude) {
     change('Map pin', i.latitude === null ? null : `${i.latitude.toFixed(5)}, ${i.longitude!.toFixed(5)}`, `${b.latitude.toFixed(5)}, ${b.longitude.toFixed(5)}`,
-      () => Object.assign(i, { latitude: b.latitude, longitude: b.longitude, locationConfidence: 'EXACT', locationSource: 'MAP_PIN' }))
+      () => Object.assign(i, { latitude: b.latitude, longitude: b.longitude, locationConfidence: b.pinApproximate ? 'APPROXIMATE' : 'EXACT', locationSource: 'MAP_PIN' }))
   }
   for (const [field, name] of [['Location', 'locationText'], ['Description', 'description'], ['Suspect', 'suspect'], ['Victim', 'victim'], ['Witness', 'witness'], ['Responders', 'responders'], ['Action taken', 'actionTaken']] as const) {
     change(field, i[name], b[name], () => { i[name] = b[name] })
   }
-  if (i.events.length === before) refuse(400, 'Nothing was changed.')
+  return i.events.length - before
 }
 
 async function caseAction(i: Stored, action: string, b: Body, files: File[], u: Account) {
@@ -361,6 +370,7 @@ async function caseAction(i: Stored, action: string, b: Body, files: File[], u: 
       return raise(i, b.severity, 'IMMEDIATE_ALERT', reach(b.severity))
     case 'approve':
       needs('COMCEN'); reviewing()
+      applyChanges(i, { subcategory: b.subcategory, zoneId: b.zoneId, latitude: b.latitude, longitude: b.longitude, pinApproximate: b.pinApproximate, reason: 'Completed by ComCen at verification' }, u)
       Object.assign(i, { recordStatus: 'VERIFIED', severity: b.severity, approvedAt: iso(Date.now()), approvalShift: shiftAt(iso(Date.now())), reviewerRemarks: orNull(b.remarks) })
       record(i, 'APPROVED', u, { to: b.severity, note: i.reviewerRemarks })
       return raise(i, b.severity, 'APPROVAL', reach(b.severity))
@@ -453,12 +463,13 @@ async function route(method: string, path: string, q: URLSearchParams, b: Body, 
   const [, area, id, action] = path.split('/')
 
   if (area === 'reference') {
-    if (!id) return { categories: state.categories, zones: state.zones, escalation: Object.fromEntries(LEVELS.map((s) => [s, state.groups.slice(0, TIERS[s]).map((g) => g.name)])), maxSubmissionBytes: LIMIT, mapEnabled: true, baseUrl: 'http://localhost' }
+    if (!id) return { categories: state.categories, zones: state.zones, guardCodes: state.guardCodes, escalation: Object.fromEntries(LEVELS.map((s) => [s, state.groups.slice(0, TIERS[s]).map((g) => g.name)])), maxSubmissionBytes: LIMIT, mapEnabled: true, baseUrl: 'http://localhost' }
     needs('SSD', 'ADMIN')
     if (id === 'notification-groups' && !action) return state.groups
-    log(u, id === 'categories' ? 'CATEGORY_CHANGED' : id === 'zones' ? 'LOCATION_CHANGED' : 'RECIPIENTS_CHANGED', text(b.name) || action)
+    log(u, id === 'categories' ? 'CATEGORY_CHANGED' : id === 'zones' ? 'LOCATION_CHANGED' : id === 'guard-codes' ? 'GUARD_CODE_CHANGED' : 'RECIPIENTS_CHANGED', text(b.name) || action)
     if (id === 'notification-groups') return Object.assign(state.groups.find((g) => g.code === action)!, { emails: text(b.emails) })
     if (id === 'categories') return upsert(state.categories, action, { name: text(b.name), icon: b.icon, color: b.color, active: b.active, subcategories: b.subcategories })
+    if (id === 'guard-codes') return upsert(state.guardCodes, action, { name: text(b.name), active: b.active })
     return upsert(state.zones, action, { name: text(b.name), latitude: b.latitude, longitude: b.longitude, active: b.active })
   }
   if (area === 'admin') {
