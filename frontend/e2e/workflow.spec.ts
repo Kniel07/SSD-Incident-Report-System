@@ -60,6 +60,8 @@ test('a report goes from the guard through verification to closure', async ({ br
   await comcen.getByLabel('Subcategory').selectOption('Theft from vehicle')
   await comcen.getByText('High', { exact: true }).click()
   await expect(comcen.getByText('Approval alerts')).toContainText('GM')
+  await expect(comcen.getByRole('button', { name: 'Approve and escalate' })).toBeDisabled()
+  await comcen.getByText('Yes', { exact: true }).click()
   await comcen.getByRole('button', { name: 'Approve and escalate' }).click()
   await expect(comcen.getByText(`${icn} verified and escalated`)).toBeVisible()
 

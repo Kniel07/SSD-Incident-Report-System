@@ -39,7 +39,7 @@ export default function LocationPicker({ pin, onChange, resolveInitial, removabl
     loadBasemap().then((data) => {
       if (!live || !box.current) return
       basemap.current = data
-      const created = createMap(box.current, data, defaultStyle)
+      const created = createMap(box.current, data, defaultStyle, { scrollWheelZoom: false }) // the wheel scrolls the page
       map.current = created.map
       created.map.on('click', (e) => placeRef.current(e.latlng, 'MAP_PIN'))
       setReady(true)
@@ -52,10 +52,18 @@ export default function LocationPicker({ pin, onChange, resolveInitial, removabl
     }
   }, [])
 
+  /** To the pin, else the reported district, else the whole city. */
+  const home = (animate = true) => {
+    if (pin) map.current?.setView([pin.latitude, pin.longitude], 17, { animate })
+    else if (start) map.current?.setView([start.latitude, start.longitude], 16.5, { animate })
+    else if (basemap.current) map.current?.fitBounds(basemap.current.estateBounds, { padding: [10, 10], animate })
+  }
+  const homeRef = useRef(home)
+  homeRef.current = home
+
   const given = useRef(pin)
-  const opening = useRef(start)
   useEffect(() => {
-    if (ready && !given.current && opening.current) map.current?.setView([opening.current.latitude, opening.current.longitude], 16.5, { animate: false })
+    if (ready && !given.current) homeRef.current(false)
   }, [ready])
 
   useEffect(() => {
@@ -83,7 +91,7 @@ export default function LocationPicker({ pin, onChange, resolveInitial, removabl
       <div className="relative isolate overflow-hidden rounded-xl border border-slate-300">
         <div ref={box} className="h-64 w-full" aria-label="Map of Filinvest City. Click to place the incident." />
         <div className="absolute right-2 top-2 z-[1000] flex flex-col gap-1">
-          {[['fa-plus', 'Zoom in', () => map.current?.zoomIn()], ['fa-minus', 'Zoom out', () => map.current?.zoomOut()]].map(([icon, label, action]) => (
+          {[['fa-plus', 'Zoom in', () => map.current?.zoomIn()], ['fa-minus', 'Zoom out', () => map.current?.zoomOut()], ['fa-location-crosshairs', pin ? 'Back to the pin' : start ? 'Back to the reported district' : 'Show the whole city', () => home()]].map(([icon, label, action]) => (
             <button key={label as string} type="button" aria-label={label as string} title={label as string} onClick={action as () => void}
               className="grid size-10 place-items-center rounded-lg bg-[#202833] text-white shadow hover:bg-[#2d3846]"><Icon name={icon as string} /></button>
           ))}

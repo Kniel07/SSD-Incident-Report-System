@@ -40,7 +40,9 @@ final class IncidentRequests {
             @Size(max = 500) String lateEntryReason) {}
 
     /** ComCen completes what guards are not asked for: subcategory and map pin. Null parts leave the report as is. */
-    record Approval(@NotNull(message = "Select a severity level") Severity severity, @Size(max = 2000) String remarks,
+    record Approval(@NotNull(message = "Select a severity level") Severity severity,
+                    @NotNull(message = "Answer whether the report is significant") Boolean significant,
+                    @Size(max = 2000) String remarks,
                     @Size(max = 80) String subcategory, Long zoneId,
                     @DecimalMin("14.40") @DecimalMax("14.44") Double latitude,
                     @DecimalMin("121.02") @DecimalMax("121.06") Double longitude,
@@ -70,7 +72,7 @@ final class IncidentRequests {
                       @Size(max = 4000) String description, @Size(max = 500) String suspect,
                       @Size(max = 500) String victim, @Size(max = 500) String witness,
                       @Size(max = 500) String responders, @Size(max = 2000) String actionTaken,
-                      @NotBlank(message = REQUIRED) @Size(max = 2000) String reason) {}
+                      Boolean significant, @NotBlank(message = REQUIRED) @Size(max = 2000) String reason) {}
 
     record Text(@NotBlank(message = REQUIRED) @Size(max = 2000) String text) {}
 }

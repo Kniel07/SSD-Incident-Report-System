@@ -56,6 +56,7 @@ function Review({ data: c, onDone }: { data: Case; onDone: (c: Case, finished: b
   const { reference } = useSignedIn()
   const toast = useToast()
   const [severity, setSeverity] = useState<Severity | null>(null)
+  const [significant, setSignificant] = useState<boolean | null>(null)
   const [remarks, setRemarks] = useState('')
   const [duplicate, setDuplicate] = useState('')
   const [subcategory, setSubcategory] = useState(c.subcategory ?? '')
@@ -124,10 +125,20 @@ function Review({ data: c, onDone }: { data: Case; onDone: (c: Case, finished: b
         </div>
       )}
       {alerted && <p className="text-sm font-semibold text-crimson"><Icon name="fa-bell" className="mr-1.5" />The call tree was alerted before verification.</p>}
+      <fieldset>
+        <legend className="mb-2 text-sm font-bold text-navy">3. Is the report significant?</legend>
+        <div className="grid max-w-xs grid-cols-2 gap-2">
+          {[true, false].map((answer) => (
+            <label key={String(answer)} className={`cursor-pointer rounded-xl border-2 px-3 py-2.5 text-center font-bold has-focus-visible:outline-2 has-focus-visible:outline-teal ${significant === answer ? 'border-navy bg-slate-100' : 'border-slate-200 hover:border-slate-400'}`}>
+              <input type="radio" name="significant" className="sr-only" checked={significant === answer} onChange={() => setSignificant(answer)} />{answer ? 'Yes' : 'No'}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <Field label="Remarks or question" hint="Required when you ask for clarification"><textarea className="input" rows={2} maxLength={2000} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
       <ErrorNote>{error}</ErrorNote>
       <div className="flex flex-wrap items-center gap-2">
-        <button className="btn-teal" disabled={busy || !severity} onClick={() => act('approve', { severity, remarks, ...details }, `${icn} verified and escalated`, true)}><Icon name="fa-check" />Approve and escalate</button>
+        <button className="btn-teal" disabled={busy || !severity || significant === null} onClick={() => act('approve', { severity, significant, remarks, ...details }, `${icn} verified and escalated`, true)}><Icon name="fa-check" />Approve and escalate</button>
         <button className="btn-plain" disabled={busy || !remarks.trim()} onClick={() => act('clarification', { reason: remarks }, `Clarification requested for ${icn}`, false)}>Ask for clarification</button>
         <span className="flex flex-1 items-center justify-end gap-2"><input aria-label="Original ICN" className="input max-w-44 font-mono" placeholder="ICN-2026-0001" value={duplicate} onChange={(e) => setDuplicate(e.target.value)} />
           <button className="btn-plain" disabled={busy || !duplicate.trim()} onClick={() => act('duplicate', { originalIcn: duplicate, remarks }, `${icn} linked as duplicate`, true)}>Link duplicate</button></span>

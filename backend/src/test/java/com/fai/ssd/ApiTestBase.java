@@ -144,7 +144,7 @@ public abstract class ApiTestBase {
 
     protected String submitAndApprove(String severity) throws Exception {
         String icn = submit("guard1");
-        send("comcen1", "/api/incidents/" + icn + "/approve", Map.of("severity", severity));
+        send("comcen1", "/api/incidents/" + icn + "/approve", Map.of("severity", severity, "significant", false));
         return icn;
     }
 

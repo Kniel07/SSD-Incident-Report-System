@@ -186,6 +186,7 @@ class DemoSeeder implements ApplicationRunner {
         });
         i.setApprovedAt(approved);
         i.setApprovalShift(approval.getShift());
+        i.setSignificant(row.severity() == Severity.HIGH || row.severity() == Severity.CRITICAL);
         i.setReviewerRemarks("Verified with ground security.");
         for (EscalationMatrix.Group group : escalation.groupsFor(row.severity())) {
             alert(i, group, approved, ssd);

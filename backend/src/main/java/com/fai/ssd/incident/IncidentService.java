@@ -138,7 +138,7 @@ public class IncidentService {
         Incident i = awaitingReview(icn);
         applyChanges(i, new IncidentRequests.Correction(null, approval.subcategory(), null, approval.zoneId(), null,
                 approval.latitude(), approval.longitude(), null, null, null, null, null, null,
-                "Completed by ComCen at verification"), Boolean.TRUE.equals(approval.pinApproximate()), user);
+                approval.significant(), "Completed by ComCen at verification"), Boolean.TRUE.equals(approval.pinApproximate()), user);
         Instant now = clock.instant();
         i.setRecordStatus(RecordStatus.VERIFIED);
         i.setSeverity(approval.severity());
@@ -297,7 +297,14 @@ public class IncidentService {
         change.apply("Witness", i.getWitness(), c.witness(), () -> i.setWitness(c.witness()));
         change.apply("Responders", i.getResponders(), c.responders(), () -> i.setResponders(c.responders()));
         change.apply("Action taken", i.getActionTaken(), c.actionTaken(), () -> i.setActionTaken(c.actionTaken()));
+        if (c.significant() != null) {
+            change.apply("Significant", yesNo(i.getSignificant()), yesNo(c.significant()), () -> i.setSignificant(c.significant()));
+        }
         return change.count;
+    }
+
+    private static String yesNo(Boolean value) {
+        return value == null ? null : value ? "Yes" : "No";
     }
 
     @Transactional

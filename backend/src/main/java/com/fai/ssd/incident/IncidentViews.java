@@ -58,7 +58,7 @@ public final class IncidentViews {
                   LocationSource locationSource, String description, String suspect, String victim, String witness,
                   String responders, String actionTaken, String lateEntryReason, String referralAgency,
                   String referralReference, String actionOwner, Instant approvedAt, Shift approvalShift,
-                  String reviewerRemarks, String clarificationRequest, String duplicateOfIcn, Instant closedAt,
+                  String reviewerRemarks, Boolean significant, String clarificationRequest, String duplicateOfIcn, Instant closedAt,
                   String closureBasis, boolean reviewed, List<Event> events, List<Alert> alerts,
                   List<Summary> possibleDuplicates) {}
 

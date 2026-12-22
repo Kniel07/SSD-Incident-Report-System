@@ -47,6 +47,7 @@ export function CaseDialog({ action, data: c, onClose, onDone }: { action: CaseA
       if (categoryId !== c.summary.category.id) body.categoryId = categoryId
       if (form.subcategory && form.subcategory !== c.subcategory) body.subcategory = form.subcategory
       if (form.occurredAt !== toLocalInput(c.summary.occurredAt)) body.occurredAt = fromLocalInput(form.occurredAt)
+      if (form.significant && (form.significant === 'yes') !== c.significant) body.significant = form.significant === 'yes'
       if (zoneId !== c.zoneId) body.zoneId = zoneId
       if (pin && (pin.latitude !== c.latitude || pin.longitude !== c.longitude)) Object.assign(body, { latitude: pin.latitude, longitude: pin.longitude })
     }
@@ -94,6 +95,7 @@ export function CaseDialog({ action, data: c, onClose, onDone }: { action: CaseA
             <Field label="Subcategory"><select key={categoryId} name="subcategory" className="input" defaultValue={c.subcategory ?? ''}><option value="">Not set</option>{reference.categories.find((x) => x.id === categoryId)?.subcategories.map((x) => <option key={x}>{x}</option>)}</select></Field>
             <Field label="Incident time"><input name="occurredAt" type="datetime-local" required className="input" defaultValue={toLocalInput(c.summary.occurredAt)} /></Field>
             <Field label="District"><select className="input" value={zoneId} onChange={(e) => setZoneId(+e.target.value)}>{reference.zones.filter((z) => z.active || z.id === zoneId).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></Field>
+            {c.approvedAt && <Field label="Significant report"><select name="significant" className="input" defaultValue={c.significant === null ? '' : c.significant ? 'yes' : 'no'}>{c.significant === null && <option value="">Not set</option>}<option value="yes">Yes</option><option value="no">No</option></select></Field>}
           </div>
           <LocationPicker removable={false} pin={pin} onChange={(p, zone) => { if (p) setPin(p); if (zone) setZoneId(zone.id) }} />
           <div className="grid gap-4 sm:grid-cols-2">{TEXTS.map(([name, label, current]) => <Field key={name} label={label}><textarea name={name} rows={2} maxLength={name === 'description' ? 4000 : name === 'locationText' ? 300 : 500} className="input" defaultValue={current(c)} /></Field>)}</div>

@@ -53,14 +53,14 @@ class IncidentWorkflowTest extends ApiTestBase {
     @Test
     void approvalCommitsRecordTimestampShiftAndAlertsTogether() throws Exception {
         String icn = submit("guard1");
-        send("comcen1", "/api/incidents/" + icn + "/approve", Map.of("severity", "HIGH", "remarks", "Seen on CCTV"))
+        send("comcen1", "/api/incidents/" + icn + "/approve", Map.of("severity", "HIGH", "significant", true, "remarks", "Seen on CCTV"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.recordStatus").value("VERIFIED"))
                 .andExpect(jsonPath("$.approvedAt").exists())
                 .andExpect(jsonPath("$.approvalShift", oneOf("DAY", "NIGHT")))
                 .andExpect(jsonPath("$.alerts[*].group",
                         contains("Supervisor", "Manager", "Department Head", "Filinvest City GM")))
-                .andExpect(jsonPath("$.events[*].type", contains("SUBMITTED", "APPROVED")));
+                .andExpect(jsonPath("$.events[*].type", contains("SUBMITTED", "CORRECTED", "APPROVED")));
         as("comcen1", get("/api/incidents")).andExpect(jsonPath("$.items[*].icn", hasItem(icn)));
     }
 
@@ -81,8 +81,8 @@ class IncidentWorkflowTest extends ApiTestBase {
         report.remove("longitude");
         String icn = icnOf(sendForm("guard1", "/api/incidents", report));
         String approve = "/api/incidents/" + icn + "/approve";
-        send("comcen1", approve, Map.of("severity", "LOW", "subcategory", "Collision")).andExpect(status().isBadRequest());
-        send("comcen1", approve, Map.of("severity", "LOW", "subcategory", "Shoplifting", "zoneId", 6,
+        send("comcen1", approve, Map.of("severity", "LOW", "significant", false, "subcategory", "Collision")).andExpect(status().isBadRequest());
+        send("comcen1", approve, Map.of("severity", "LOW", "significant", false, "subcategory", "Shoplifting", "zoneId", 6,
                 "latitude", 14.417, "longitude", 121.0407, "pinApproximate", true))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.guardCode").value("OIC"))
@@ -92,6 +92,18 @@ class IncidentWorkflowTest extends ApiTestBase {
                 .andExpect(jsonPath("$.latitude").value(14.417))
                 .andExpect(jsonPath("$.locationConfidence").value("APPROXIMATE"))
                 .andExpect(jsonPath("$.events[*].field", hasItems("Subcategory", "District", "Map pin")));
+    }
+
+    @Test
+    void significanceIsRequiredCorrectableAndHiddenFromGuards() throws Exception {
+        String path = "/api/incidents/" + submit("guard1");
+        send("comcen1", path + "/approve", Map.of("severity", "LOW")).andExpect(status().isBadRequest());
+        send("comcen1", path + "/approve", Map.of("severity", "LOW", "significant", true))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.significant").value(true));
+        as("guard1", get(path)).andExpect(status().isOk()).andExpect(jsonPath("$.significant").doesNotExist());
+        send("comcen1", path + "/correction", Map.of("significant", false, "reason", "Reassessed"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.significant").value(false))
+                .andExpect(jsonPath("$.events[-1:].from").value("Yes")).andExpect(jsonPath("$.events[-1:].to").value("No"));
     }
 
     @Test
@@ -108,8 +120,8 @@ class IncidentWorkflowTest extends ApiTestBase {
     void approvalNeedsASeverityAndHappensOnce() throws Exception {
         String icn = submit("guard1");
         send("comcen1", "/api/incidents/" + icn + "/approve", Map.of()).andExpect(status().isBadRequest());
-        send("comcen1", "/api/incidents/" + icn + "/approve", Map.of("severity", "LOW")).andExpect(status().isOk());
-        send("comcen1", "/api/incidents/" + icn + "/approve", Map.of("severity", "CRITICAL")).andExpect(status().isConflict());
+        send("comcen1", "/api/incidents/" + icn + "/approve", Map.of("severity", "LOW", "significant", false)).andExpect(status().isOk());
+        send("comcen1", "/api/incidents/" + icn + "/approve", Map.of("severity", "CRITICAL", "significant", false)).andExpect(status().isConflict());
     }
 
     @Test
@@ -138,9 +150,9 @@ class IncidentWorkflowTest extends ApiTestBase {
         sendForm("comcen1", "/api/incidents/" + icn + "/status", update, file("empty.jpg", 0)).andExpect(status().isBadRequest());
         sendForm("comcen1", "/api/incidents/" + icn + "/status", update, evidence())
                 .andExpect(jsonPath("$.summary.status").value("RESOLVED"))
-                .andExpect(jsonPath("$.events[2].type").value("STATUS_UPDATED"))
-                .andExpect(jsonPath("$.events[2].files", hasSize(1)))
-                .andExpect(jsonPath("$.events[2].files[0].sha256").isNotEmpty());
+                .andExpect(jsonPath("$.events[3].type").value("STATUS_UPDATED"))
+                .andExpect(jsonPath("$.events[3].files", hasSize(1)))
+                .andExpect(jsonPath("$.events[3].files[0].sha256").isNotEmpty());
     }
 
     @Test
@@ -186,9 +198,9 @@ class IncidentWorkflowTest extends ApiTestBase {
         send("ssd1", "/api/incidents/" + icn + "/correction", Map.of("suspect", "Unidentified")).andExpect(status().isBadRequest());
         send("ssd1", "/api/incidents/" + icn + "/correction", Map.of("suspect", "Unidentified", "reason", "Wrong name"))
                 .andExpect(jsonPath("$.suspect").value("Unidentified"))
-                .andExpect(jsonPath("$.events[2].field").value("Suspect"))
-                .andExpect(jsonPath("$.events[2].from").value("Juan Secret"))
-                .andExpect(jsonPath("$.events[2].note").value("Wrong name"));
+                .andExpect(jsonPath("$.events[3].field").value("Suspect"))
+                .andExpect(jsonPath("$.events[3].from").value("Juan Secret"))
+                .andExpect(jsonPath("$.events[3].note").value("Wrong name"));
     }
 
     @Test

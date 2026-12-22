@@ -71,6 +71,8 @@ public class Incident {
     @Enumerated(EnumType.STRING)
     private Shift approvalShift;
     private String reviewerRemarks;
+    /** ComCen's judgement at approval; null when it was never asked. */
+    private Boolean significant;
     private String clarificationRequest;
     private String duplicateOfIcn;
     private Instant updatedAt;

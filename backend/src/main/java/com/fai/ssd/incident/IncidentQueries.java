@@ -103,7 +103,7 @@ public class IncidentQueries {
                 i.getLocationConfidence(), i.getLocationSource(), i.getDescription(), i.getSuspect(), i.getVictim(),
                 i.getWitness(), i.getResponders(), i.getActionTaken(), i.getLateEntryReason(), i.getReferralAgency(),
                 i.getReferralReference(), i.getActionOwner(), i.getApprovedAt(), i.getApprovalShift(),
-                full ? i.getReviewerRemarks() : null, i.getClarificationRequest(), i.getDuplicateOfIcn(),
+                full ? i.getReviewerRemarks() : null, full ? i.getSignificant() : null, i.getClarificationRequest(), i.getDuplicateOfIcn(),
                 i.getClosedAt(), i.getClosureBasis(), full && reviews.of(user.id()).contains(i.getId()),
                 history, alerts, similar);
     }

@@ -62,6 +62,7 @@ export default function CaseRecord({ data: c, onChange, children }: { data: Case
         <Fact label="Action taken" wide>{c.actionTaken}</Fact>
         {c.actionOwner && <Fact label="Follow-up owner">{c.actionOwner}{s.dueDate && `, due ${date(s.dueDate)}`}</Fact>}
         {(c.referralAgency || c.referralReference) && <Fact label="Referral">{[c.referralAgency, c.referralReference].filter(Boolean).join(', ')}</Fact>}
+        {c.significant !== null && <Fact label="Significant report">{c.significant ? 'Yes' : 'No'}</Fact>}
         {c.reviewerRemarks && <Fact label="ComCen remarks">{c.reviewerRemarks}</Fact>}
         {c.closureBasis && <Fact label="Closure basis">{c.closureBasis}</Fact>}
       </dl>

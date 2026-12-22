@@ -22,7 +22,7 @@ interface State {
   incidents: Stored[]; log: { id: number; at: string; username: string; action: string; target: string | null; ip: string | null }[]
 }
 
-const STORE = 'ssd-demo-state-3'
+const STORE = 'ssd-demo-state-4'
 const GUARD_CODES = ['OIC', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hawk', 'Lima', 'Juliet', 'Kilo', 'Central 1', 'Central 2', 'Whisky', 'Battle Truck']
 const AGENCY = 'Mahugani Security Agency'
 const LIMIT = 1024 ** 3
@@ -93,7 +93,7 @@ function seed(): State {
       latitude: +r[5], longitude: +r[6], locationConfidence: hotline ? 'APPROXIMATE' : 'EXACT', locationSource: 'MAP_PIN',
       description: r[8], actionTaken: r[9], suspect: 'Not known', victim: 'Not known', witness: 'Not known', responders: 'Roving patrol',
       lateEntryReason: null, referralAgency: null, referralReference: null, actionOwner: null, dueDate: null, approvedAt: null, approvalShift: null,
-      reviewerRemarks: null, clarificationRequest: null, duplicateOfIcn: null, closedAt: null, closureBasis: null, events: [], alerts: [], reviewedBy: [],
+      reviewerRemarks: null, significant: null, clarificationRequest: null, duplicateOfIcn: null, closedAt: null, closureBasis: null, events: [], alerts: [], reviewedBy: [],
     }
     const add = (type: EventType, at: number, by: Account, values: Partial<Entry>, photo?: string) => {
       i.updatedAt = iso(at)
@@ -114,6 +114,7 @@ function seed(): State {
     const approved = Date.parse(submittedAt) + +r[12] * 60_000
     i.approvedAt = iso(approved)
     i.approvalShift = shiftAt(i.approvedAt)
+    i.significant = severity === 'HIGH' || severity === 'CRITICAL'
     i.reviewerRemarks = 'Verified with ground security.'
     add('APPROVED', approved, comcen, { to: severity, note: i.reviewerRemarks })
     const acknowledged = status !== 'OPEN'
@@ -214,7 +215,7 @@ function detail(i: Stored, u: Account): Case {
   const { events, alerts, reviewedBy, submittedBy: _by, categoryId: _category, ...rest } = i
   const window = 2 * 3_600_000
   return {
-    ...rest, summary: summary(i), reviewerRemarks: full ? i.reviewerRemarks : null, reviewed: full && reviewedBy.includes(u.id),
+    ...rest, summary: summary(i), reviewerRemarks: full ? i.reviewerRemarks : null, significant: full ? i.significant : null, reviewed: full && reviewedBy.includes(u.id),
     events: events.filter((e) => full || GUARD_EVENTS.includes(e.type)).map((e) => ({ ...e, note: full || e.type !== 'APPROVED' ? e.note : null, files: e.files.map(({ content: _c, sample: _s, ...f }) => f) })),
     alerts: full ? alerts.map(({ code, reminded: _r, ...a }) => ({ ...a, group: state.groups.find((g) => g.code === code)!.name })) : [],
     possibleDuplicates: full && awaits(i) ? state.incidents.filter((o) => o !== i && o.recordStatus !== 'DUPLICATE' && o.categoryId === i.categoryId && o.zoneId === i.zoneId
@@ -316,7 +317,7 @@ async function submit(b: Body, files: File[], u: Account) {
     callerName: hotline ? text(b.callerName) : null, callerDepartment: hotline ? orNull(b.callerDepartment) : null, occurredAt: b.occurredAt, occurredApproximate: !!b.occurredApproximate, submittedAt: now, updatedAt: now, submittedBy: u.id,
     latitude: pinned ? b.latitude : null, longitude: pinned ? b.longitude : null, locationConfidence: pinned ? b.locationConfidence : 'DISTRICT_ONLY', locationSource: pinned ? b.locationSource : 'DISTRICT',
     description: text(b.description), suspect: known(b.suspect), victim: known(b.victim), witness: known(b.witness), responders: known(b.responders), actionTaken: text(b.actionTaken), lateEntryReason: orNull(b.lateEntryReason),
-    referralAgency: null, referralReference: null, actionOwner: null, dueDate: null, approvedAt: null, approvalShift: null, reviewerRemarks: null, clarificationRequest: null, duplicateOfIcn: null, closedAt: null, closureBasis: null, events: [], alerts: [], reviewedBy: [],
+    referralAgency: null, referralReference: null, actionOwner: null, dueDate: null, approvedAt: null, approvalShift: null, reviewerRemarks: null, significant: null, clarificationRequest: null, duplicateOfIcn: null, closedAt: null, closureBasis: null, events: [], alerts: [], reviewedBy: [],
   }
   record(i, 'SUBMITTED', u, { to: i.status, note: i.lateEntryReason && `Late entry: ${i.lateEntryReason}` }, uploads)
   state.incidents.push(i)
@@ -354,6 +355,8 @@ function applyChanges(i: Stored, b: Body, u: Account) {
   for (const [field, name] of [['Location', 'locationText'], ['Description', 'description'], ['Suspect', 'suspect'], ['Victim', 'victim'], ['Witness', 'witness'], ['Responders', 'responders'], ['Action taken', 'actionTaken']] as const) {
     change(field, i[name], b[name], () => { i[name] = b[name] })
   }
+  const yesNo = (v: unknown) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : null)
+  change('Significant', yesNo(i.significant), yesNo(b.significant), () => { i.significant = b.significant })
   return i.events.length - before
 }
 
@@ -371,7 +374,8 @@ async function caseAction(i: Stored, action: string, b: Body, files: File[], u: 
       return raise(i, b.severity, 'IMMEDIATE_ALERT', reach(b.severity))
     case 'approve':
       needs('COMCEN'); reviewing()
-      applyChanges(i, { subcategory: b.subcategory, zoneId: b.zoneId, latitude: b.latitude, longitude: b.longitude, pinApproximate: b.pinApproximate, reason: 'Completed by ComCen at verification' }, u)
+      if (typeof b.significant !== 'boolean') refuse(400, 'Answer whether the report is significant')
+      applyChanges(i, { significant: b.significant, subcategory: b.subcategory, zoneId: b.zoneId, latitude: b.latitude, longitude: b.longitude, pinApproximate: b.pinApproximate, reason: 'Completed by ComCen at verification' }, u)
       Object.assign(i, { recordStatus: 'VERIFIED', severity: b.severity, approvedAt: iso(Date.now()), approvalShift: shiftAt(iso(Date.now())), reviewerRemarks: orNull(b.remarks) })
       record(i, 'APPROVED', u, { to: b.severity, note: i.reviewerRemarks })
       return raise(i, b.severity, 'APPROVAL', reach(b.severity))

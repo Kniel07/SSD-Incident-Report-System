@@ -35,6 +35,7 @@ test('the whole workflow runs in the browser without any server call', async ({ 
   await page.locator('.leaflet-container').click()
   await page.getByLabel('Subcategory').selectOption('Shoplifting')
   await page.getByText('High', { exact: true }).click()
+  await page.getByText('Yes', { exact: true }).click()
   await page.getByRole('button', { name: 'Approve and escalate' }).click()
   await expect(page.getByText(`${icn} verified and escalated`)).toBeVisible()
 

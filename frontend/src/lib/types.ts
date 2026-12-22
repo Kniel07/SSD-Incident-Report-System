@@ -46,7 +46,7 @@ export interface Case {
   locationConfidence: 'EXACT' | 'APPROXIMATE' | 'DISTRICT_ONLY'; locationSource: 'MAP_PIN' | 'DEVICE_GPS' | 'DISTRICT'
   description: string; suspect: string; victim: string; witness: string; responders: string; actionTaken: string
   lateEntryReason: string | null; referralAgency: string | null; referralReference: string | null; actionOwner: string | null
-  approvedAt: string | null; approvalShift: Shift | null; reviewerRemarks: string | null; clarificationRequest: string | null
+  approvedAt: string | null; approvalShift: Shift | null; reviewerRemarks: string | null; significant: boolean | null; clarificationRequest: string | null
   duplicateOfIcn: string | null; closedAt: string | null; closureBasis: string | null; reviewed: boolean
   events: CaseEvent[]; alerts: CaseAlert[]; possibleDuplicates: Summary[]
 }

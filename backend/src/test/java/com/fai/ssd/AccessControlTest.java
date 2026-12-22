@@ -39,7 +39,7 @@ class AccessControlTest extends ApiTestBase {
         as("guard1", get("/api/incidents")).andExpect(status().isForbidden());
         as("guard1", get("/api/incidents/queue")).andExpect(status().isForbidden());
         as("guard1", get("/api/map/incidents")).andExpect(status().isForbidden());
-        send("guard1", "/api/incidents/" + icn + "/approve", Map.of("severity", "LOW")).andExpect(status().isForbidden());
+        send("guard1", "/api/incidents/" + icn + "/approve", Map.of("severity", "LOW", "significant", false)).andExpect(status().isForbidden());
     }
 
     @Test
